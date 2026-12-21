@@ -62,7 +62,8 @@ Run: `npm test --workspace @reason-framework/cpg-review -- --no-coverage` (from 
 
 ### 5. Narrative panel
 
-- [ ] `Alert` at the top of `NarrativeDisplay` when the selected resource (or its `partOf` RequestGroup) has outcomes
+- [x] `Alert` at the top of `NarrativeDisplay` when the selected resource (or its `partOf` RequestGroup) has outcomes (`ResourceIssuesAlert`)
+  - plan-level issues on an action are labelled "may or may not affect this action" because they carry no location
 
 ### 6. Questionnaire step
 

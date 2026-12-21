@@ -2,6 +2,10 @@ import React from 'react'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import NarrativeDisplay from 'components/narrative-display/NarrativeDisplay'
+import { OperationOutcomesContext } from 'components/OperationOutcomesContext'
+import { collectOperationOutcomes } from 'utils/operationOutcome'
+import planLevel from '../fixtures/operation-outcome/01-r5apply-bundle-plan-level-oo.json'
+import requestAndQr from '../fixtures/operation-outcome/03-r5apply-bundle-request-and-qr-oo.json'
 
 const mockUseBuildForm = jest.fn((_params: unknown) => false)
 
@@ -177,5 +181,59 @@ describe('NarrativeDisplay questionnaire rendering', () => {
     expect(
       screen.getByText(/"resourceType": "Questionnaire"/)
     ).toBeInTheDocument()
+  })
+})
+
+describe('NarrativeDisplay OperationOutcome issues', () => {
+  const renderWithOutcomes = (
+    narrativeContent: React.ComponentProps<
+      typeof NarrativeDisplay
+    >['narrativeContent'],
+    bundle: fhir4.Bundle
+  ) =>
+    render(
+      <OperationOutcomesContext.Provider
+        value={collectOperationOutcomes(bundle)}
+      >
+        <MemoryRouter>
+          <NarrativeDisplay
+            resolver={undefined}
+            setSelectedNode={jest.fn()}
+            narrativeContent={narrativeContent}
+          />
+        </MemoryRouter>
+      </OperationOutcomesContext.Provider>
+    )
+
+  it('shows issues owned by the selected request resource', () => {
+    const serviceRequest = requestAndQr.entry[1]
+      .resource as fhir4.ServiceRequest
+    renderWithOutcomes(
+      { resource: serviceRequest },
+      requestAndQr as fhir4.Bundle
+    )
+
+    const alert = screen.getByRole('alert')
+    expect(alert).toHaveTextContent('1 issue reported for this resource')
+    expect(alert).toHaveTextContent(/Referral Reason/)
+  })
+
+  it('shows plan-level issues for an action, labelled as not action-specific', () => {
+    const requestGroup = planLevel.entry[0].resource as fhir4.RequestGroup
+    renderWithOutcomes(
+      { resource: { title: 'Counsel patient' }, partOf: requestGroup },
+      planLevel as fhir4.Bundle
+    )
+
+    const alert = screen.getByRole('alert')
+    expect(alert).toHaveTextContent('Plan: ExamplePlan reported 2 issues')
+    expect(alert).toHaveTextContent(/may or may not affect this action/)
+    expect(alert).toHaveTextContent(/Recommendation Text/)
+  })
+
+  it('shows no issues alert when the resource has none', () => {
+    const task = requestAndQr.entry[2].resource as fhir4.Task
+    renderWithOutcomes({ resource: task }, requestAndQr as fhir4.Bundle)
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 })

@@ -163,6 +163,19 @@ export const describeOutcomeOwner = (
   return { kind: 'other', label: reference }
 }
 
+/** Issues reported against a specific resource (matched by resourceType and id) */
+export const getIssuesForOwner = (
+  owner: Pick<fhir4.FhirResource, 'resourceType' | 'id'>,
+  outcomes: CollectedOperationOutcome[]
+): fhir4.OperationOutcomeIssue[] =>
+  outcomes
+    .filter(
+      (collected) =>
+        collected.owner.resourceType === owner.resourceType &&
+        collected.owner.id === owner.id
+    )
+    .flatMap(({ outcome }) => outcome.issue)
+
 /**
  * Issues to show on a graph node. Request resource nodes show issues the
  * resource owns. Action nodes that reference a nested RequestGroup show that
@@ -172,22 +185,16 @@ export const getIssuesForNodeResource = (
   resource: object,
   outcomes: CollectedOperationOutcome[]
 ): fhir4.OperationOutcomeIssue[] => {
-  let matches: (owner: fhir4.FhirResource) => boolean
   if (is.RequestResource(resource)) {
-    matches = (owner) =>
-      owner.resourceType === resource.resourceType && owner.id === resource.id
-  } else {
-    const reference =
-      'resource' in resource
-        ? (resource.resource as fhir4.Reference | undefined)?.reference
-        : undefined
-    const [type, id] = reference?.split('/') ?? []
-    if (type !== 'RequestGroup' || id == null) {
-      return []
-    }
-    matches = (owner) => is.RequestGroup(owner) && owner.id === id
+    return getIssuesForOwner(resource, outcomes)
   }
-  return outcomes
-    .filter(({ owner }) => matches(owner))
-    .flatMap(({ outcome }) => outcome.issue)
+  const reference =
+    'resource' in resource
+      ? (resource.resource as fhir4.Reference | undefined)?.reference
+      : undefined
+  const [type, id] = reference?.split('/') ?? []
+  if (type !== 'RequestGroup' || id == null) {
+    return []
+  }
+  return getIssuesForOwner({ resourceType: 'RequestGroup', id }, outcomes)
 }
