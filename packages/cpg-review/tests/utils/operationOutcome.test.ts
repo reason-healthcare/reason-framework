@@ -1,8 +1,10 @@
 import { is } from 'helpers'
 import {
   collectOperationOutcomes,
+  describeOutcomeOwner,
   formatOperationOutcomeMessage,
   highestSeverity,
+  summarizeOperationOutcomes,
 } from 'utils/operationOutcome'
 import planLevel from '../fixtures/operation-outcome/01-r5apply-bundle-plan-level-oo.json'
 import nested from '../fixtures/operation-outcome/02-r5apply-bundle-nested-oo.json'
@@ -145,5 +147,61 @@ describe('formatOperationOutcomeMessage', () => {
         ],
       })
     ).toBe('First; Second; not-found')
+  })
+})
+
+describe('summarizeOperationOutcomes', () => {
+  it('counts issues across outcomes and reports the worst severity', () => {
+    const collected = collectOperationOutcomes(nested as fhir4.Bundle)
+    expect(summarizeOperationOutcomes(collected)).toEqual({
+      issueCount: 3,
+      severity: 'error',
+    })
+  })
+
+  it('returns zero and no severity for no outcomes', () => {
+    expect(summarizeOperationOutcomes([])).toEqual({
+      issueCount: 0,
+      severity: undefined,
+    })
+  })
+})
+
+describe('describeOutcomeOwner', () => {
+  it('labels RequestGroups by the PlanDefinition they instantiate', () => {
+    const [parent, child] = collectOperationOutcomes(nested as fhir4.Bundle)
+    expect(describeOutcomeOwner(parent.owner)).toEqual({
+      kind: 'plan',
+      label: 'Plan: ParentPlan',
+    })
+    expect(describeOutcomeOwner(child.owner)).toEqual({
+      kind: 'plan',
+      label: 'Plan: ChildPlan',
+    })
+  })
+
+  it('labels request resources and QuestionnaireResponses', () => {
+    const [request, response] = collectOperationOutcomes(
+      requestAndQr as fhir4.Bundle
+    )
+    expect(describeOutcomeOwner(request.owner)).toEqual({
+      kind: 'request',
+      label: 'ServiceRequest/oo-mock-referral',
+    })
+    expect(describeOutcomeOwner(response.owner)).toEqual({
+      kind: 'questionnaire-response',
+      label: 'Questionnaire response',
+    })
+  })
+
+  it('falls back to resourceType/id', () => {
+    expect(
+      describeOutcomeOwner({
+        resourceType: 'RequestGroup',
+        id: 'no-canonical',
+        status: 'draft',
+        intent: 'proposal',
+      })
+    ).toEqual({ kind: 'plan', label: 'Plan: RequestGroup/no-canonical' })
   })
 })

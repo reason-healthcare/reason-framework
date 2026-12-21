@@ -7,6 +7,9 @@ import { ReactFlowProvider } from 'reactflow'
 import dynamic from 'next/dynamic'
 import LoadIndicator from './LoadIndicator'
 import SidePanel from './SidePanel'
+import IssuesPanel from './IssuesPanel'
+import { collectOperationOutcomes } from 'utils/operationOutcome'
+import { getNodeIdFromResource, is } from 'helpers'
 
 const FlowDisplay = dynamic(() => import('./flow-display/FlowDisplay'), {
   ssr: false,
@@ -15,7 +18,7 @@ const FlowDisplay = dynamic(() => import('./flow-display/FlowDisplay'), {
 import { SidePanelView } from 'page'
 import { NodeContent } from '@/types/NodeProps'
 import BrowserResolver from 'resolver/browser'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import '@/styles/contentSection.css'
 
 interface ContentSectionProps {
@@ -49,6 +52,11 @@ const ContentSection = ({
 
   const [contextReference, setContextReference] = useState<string | undefined>()
 
+  const operationOutcomes = useMemo(
+    () => collectOperationOutcomes(requestsBundle),
+    [requestsBundle]
+  )
+
   useEffect(() => {
     if (contextReference == null) {
       setRequestsBundle(undefined)
@@ -65,6 +73,20 @@ const ContentSection = ({
           setRequestsBundle={setRequestsBundle}
           setContextReference={setContextReference}
           setSidePanelView={setSidePanelView}
+        />
+      )
+    }
+
+    if (sidePanelView === 'issues') {
+      return (
+        <IssuesPanel
+          outcomes={operationOutcomes}
+          onShowInGraph={(owner) => {
+            if (is.RequestResource(owner)) {
+              setSelectedNode(getNodeIdFromResource(owner))
+              setSidePanelView('narrative')
+            }
+          }}
         />
       )
     }
@@ -91,6 +113,7 @@ const ContentSection = ({
           planDefinition={planDefinition}
           requestsBundle={requestsBundle}
           contextReference={contextReference}
+          operationOutcomes={operationOutcomes}
           setSidePanelView={setSidePanelView}
           setRequestsBundle={setRequestsBundle}
         />

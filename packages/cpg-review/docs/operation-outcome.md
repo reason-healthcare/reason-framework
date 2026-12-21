@@ -42,10 +42,10 @@ Run: `npm test --workspace @reason-framework/cpg-review -- --no-coverage` (from 
 ### 2. Results-level issue summary
 
 - [x] Shared `<IssueList>` (`components/IssueList.tsx`) component (severity tag with icon + text, diagnostics)
-- [ ] Badge in `ContentHeader` ("⚠ N issues", coloured by worst severity) when outcomes exist
-- [ ] New `'issues'` side-panel view, grouped by owner
-- [ ] "Show in graph" link selects the owning node
-- [ ] Post-apply toast: warning "Applied with N issues" instead of a plain success
+- [x] Badge in `ContentHeader` (`IssuesSummaryBadge`) ("⚠ N issues", coloured by worst severity) when outcomes exist
+- [x] New `'issues'` side-panel view, grouped by owner (`IssuesPanel`), with an "incomplete recommendations" note
+- [x] "Show in graph" link selects the owning node (request resources only; see notes)
+- [x] Post-apply toast: warning "Applied with N issues" instead of a plain success
 
 ### 3. Error responses
 
@@ -84,3 +84,7 @@ Run: `npm test --workspace @reason-framework/cpg-review -- --no-coverage` (from 
   It now uses `@jest-environment node`, and `jest.setup.ts` guards its DOM shims with `typeof window !== 'undefined'`.
 - The route rewrites Docker-internal hosts inside the returned OperationOutcome as well as the message.
 - Non-OperationOutcome error bodies keep the previous behaviour (stringified JSON in `message`).
+- The step 2 "Applied" alert becomes a warning ("Applied with N issues") with a "View issues" button.
+- "Show in graph" is offered only for request-resource owners: their node ids are deterministic
+  (`getNodeIdFromResource`). Sub-plan action nodes use random ids, so selecting them waits on step 4.
+- The `ApplyForm` test's `helpers` mock now includes `QuestionnaireResponse`/`Questionnaire`; no earlier test covered a successful apply.
