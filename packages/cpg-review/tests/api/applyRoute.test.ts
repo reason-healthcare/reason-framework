@@ -1,3 +1,6 @@
+/**
+ * @jest-environment node
+ */
 import { POST } from '../../src/app/api/apply/route'
 
 const originalDockerHost = process.env.CPG_REVIEW_DOCKER_HOST_INTERNAL
