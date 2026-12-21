@@ -31,7 +31,9 @@
             ]
           }
         ],
-        "instantiatesCanonical": ["http://example.org/fhir/PlanDefinition/ParentPlan"],
+        "instantiatesCanonical": [
+          "http://example.org/fhir/PlanDefinition/ParentPlan"
+        ],
         "status": "draft",
         "intent": "proposal",
         "subject": { "reference": "Patient/example" },
@@ -68,7 +70,9 @@
             ]
           }
         ],
-        "instantiatesCanonical": ["http://example.org/fhir/PlanDefinition/ChildPlan"],
+        "instantiatesCanonical": [
+          "http://example.org/fhir/PlanDefinition/ChildPlan"
+        ],
         "status": "draft",
         "intent": "proposal",
         "subject": { "reference": "Patient/example" },

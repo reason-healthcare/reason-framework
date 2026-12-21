@@ -7,7 +7,9 @@
       "resource": {
         "resourceType": "RequestGroup",
         "id": "oo-mock-request-and-qr",
-        "instantiatesCanonical": ["http://example.org/fhir/PlanDefinition/ExamplePlan"],
+        "instantiatesCanonical": [
+          "http://example.org/fhir/PlanDefinition/ExamplePlan"
+        ],
         "status": "draft",
         "intent": "proposal",
         "subject": { "reference": "Patient/example" },
@@ -70,7 +72,11 @@
         "status": "active",
         "item": [
           { "linkId": "smoker", "text": "Current smoker?", "type": "boolean" },
-          { "linkId": "last-a1c", "text": "Most recent HbA1c (%)", "type": "decimal" }
+          {
+            "linkId": "last-a1c",
+            "text": "Most recent HbA1c (%)",
+            "type": "decimal"
+          }
         ]
       }
     },
@@ -81,7 +87,9 @@
         "extension": [
           {
             "url": "http://hl7.org/fhir/StructureDefinition/cqf-messages",
-            "valueReference": { "reference": "#populate-outcome-oo-mock-intake-response" }
+            "valueReference": {
+              "reference": "#populate-outcome-oo-mock-intake-response"
+            }
           }
         ],
         "contained": [
