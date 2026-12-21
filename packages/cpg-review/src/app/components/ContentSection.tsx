@@ -8,6 +8,7 @@ import dynamic from 'next/dynamic'
 import LoadIndicator from './LoadIndicator'
 import SidePanel from './SidePanel'
 import IssuesPanel from './IssuesPanel'
+import { OperationOutcomesContext } from './OperationOutcomesContext'
 import { collectOperationOutcomes } from 'utils/operationOutcome'
 import { getNodeIdFromResource, is } from 'helpers'
 
@@ -84,7 +85,6 @@ const ContentSection = ({
           onShowInGraph={(owner) => {
             if (is.RequestResource(owner)) {
               setSelectedNode(getNodeIdFromResource(owner))
-              setSidePanelView('narrative')
             }
           }}
         />
@@ -107,38 +107,40 @@ const ContentSection = ({
   }
 
   return (
-    <PanelGroup direction="horizontal" className="data-panel-group">
-      <Panel minSize={25}>
-        <ContentHeader
-          planDefinition={planDefinition}
-          requestsBundle={requestsBundle}
-          contextReference={contextReference}
-          operationOutcomes={operationOutcomes}
-          setSidePanelView={setSidePanelView}
-          setRequestsBundle={setRequestsBundle}
-        />
-        {resolver != null && planDefinition != null ? (
-          <ReactFlowProvider>
-            <FlowDisplay
-              resolver={resolver}
-              planDefinition={planDefinition}
-              setNarrativeContent={setNarrativeContent}
-              selectedNode={selectedNode}
-              setSelectedNode={setSelectedNode}
-              setSidePanelView={setSidePanelView}
-              requestsBundle={requestsBundle}
-            />
-          </ReactFlowProvider>
-        ) : (
-          <LoadIndicator />
+    <OperationOutcomesContext.Provider value={operationOutcomes}>
+      <PanelGroup direction="horizontal" className="data-panel-group">
+        <Panel minSize={25}>
+          <ContentHeader
+            planDefinition={planDefinition}
+            requestsBundle={requestsBundle}
+            contextReference={contextReference}
+            operationOutcomes={operationOutcomes}
+            setSidePanelView={setSidePanelView}
+            setRequestsBundle={setRequestsBundle}
+          />
+          {resolver != null && planDefinition != null ? (
+            <ReactFlowProvider>
+              <FlowDisplay
+                resolver={resolver}
+                planDefinition={planDefinition}
+                setNarrativeContent={setNarrativeContent}
+                selectedNode={selectedNode}
+                setSelectedNode={setSelectedNode}
+                setSidePanelView={setSidePanelView}
+                requestsBundle={requestsBundle}
+              />
+            </ReactFlowProvider>
+          ) : (
+            <LoadIndicator />
+          )}
+        </Panel>
+        {sidePanelView != undefined && (
+          <SidePanel setSidePanelView={setSidePanelView}>
+            {renderSidePanelContent()}
+          </SidePanel>
         )}
-      </Panel>
-      {sidePanelView != undefined && (
-        <SidePanel setSidePanelView={setSidePanelView}>
-          {renderSidePanelContent()}
-        </SidePanel>
-      )}
-    </PanelGroup>
+      </PanelGroup>
+    </OperationOutcomesContext.Provider>
   )
 }
 

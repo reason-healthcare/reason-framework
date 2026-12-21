@@ -162,3 +162,32 @@ export const describeOutcomeOwner = (
   }
   return { kind: 'other', label: reference }
 }
+
+/**
+ * Issues to show on a graph node. Request resource nodes show issues the
+ * resource owns. Action nodes that reference a nested RequestGroup show that
+ * RequestGroup's issues. Other actions and definitions show none.
+ */
+export const getIssuesForNodeResource = (
+  resource: object,
+  outcomes: CollectedOperationOutcome[]
+): fhir4.OperationOutcomeIssue[] => {
+  let matches: (owner: fhir4.FhirResource) => boolean
+  if (is.RequestResource(resource)) {
+    matches = (owner) =>
+      owner.resourceType === resource.resourceType && owner.id === resource.id
+  } else {
+    const reference =
+      'resource' in resource
+        ? (resource.resource as fhir4.Reference | undefined)?.reference
+        : undefined
+    const [type, id] = reference?.split('/') ?? []
+    if (type !== 'RequestGroup' || id == null) {
+      return []
+    }
+    matches = (owner) => is.RequestGroup(owner) && owner.id === id
+  }
+  return outcomes
+    .filter(({ owner }) => matches(owner))
+    .flatMap(({ outcome }) => outcome.issue)
+}

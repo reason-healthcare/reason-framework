@@ -95,3 +95,14 @@
   font-size: 1rem;
   overflow-wrap: anywhere;
 }
+
+.node-issue-marker {
+  position: absolute;
+  top: -0.5rem;
+  right: -0.5rem;
+  display: inline-flex;
+  font-size: 1rem;
+  line-height: 1;
+  background: var(--surface);
+  border-radius: 50%;
+}
