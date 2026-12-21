@@ -67,7 +67,7 @@ Run: `npm test --workspace @reason-framework/cpg-review -- --no-coverage` (from 
 
 ### 6. Questionnaire step
 
-- [ ] `Alert` above the questionnaire when the QuestionnaireResponse has a populate outcome
+- [x] `Alert` above the questionnaire when the QuestionnaireResponse has a populate outcome ("Some answers couldn't be prefilled")
 
 ### Wrap-up
 
