@@ -2,6 +2,7 @@
  * @jest-environment node
  */
 import { POST } from '../../src/app/api/apply/route'
+import serverError from '../fixtures/operation-outcome/06-http-500-operationoutcome.json'
 
 const originalDockerHost = process.env.CPG_REVIEW_DOCKER_HOST_INTERNAL
 
@@ -83,5 +84,63 @@ describe('apply route endpoint translation', () => {
 
     expect(json.message).toContain('http://localhost:8080/fhir')
     expect(json.message).not.toContain('host.docker.internal')
+  })
+})
+
+describe('apply route OperationOutcome error bodies', () => {
+  beforeEach(() => {
+    global.fetch = jest.fn()
+  })
+
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
+  it('returns a readable message and the OperationOutcome for an error body', async () => {
+    ;(global.fetch as jest.Mock).mockResolvedValue(
+      new Response(JSON.stringify(serverError), { status: 500 })
+    )
+
+    const response = await POST(makeRequest())
+    const json = await response.json()
+
+    expect(response.status).toBe(500)
+    expect(json.message).toBe(
+      `Error running $apply: ${serverError.issue[0].diagnostics}`
+    )
+    expect(json.message).not.toContain('resourceType')
+    expect(json.outcome).toEqual(serverError)
+  })
+
+  it('translates Docker-internal hosts inside OperationOutcome diagnostics', async () => {
+    process.env.CPG_REVIEW_DOCKER_HOST_INTERNAL = 'host.docker.internal'
+    ;(global.fetch as jest.Mock).mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          resourceType: 'OperationOutcome',
+          issue: [
+            {
+              severity: 'error',
+              code: 'processing',
+              diagnostics:
+                'Unable to resolve http://host.docker.internal:8080/fhir',
+            },
+          ],
+        }),
+        { status: 422 }
+      )
+    )
+
+    const response = await POST(makeRequest())
+    const json = await response.json()
+
+    expect(response.status).toBe(422)
+    expect(json.message).toBe(
+      'Error running $apply: Unable to resolve http://localhost:8080/fhir'
+    )
+    expect(json.outcome.issue[0].diagnostics).toBe(
+      'Unable to resolve http://localhost:8080/fhir'
+    )
+    process.env.CPG_REVIEW_DOCKER_HOST_INTERNAL = originalDockerHost
   })
 })
