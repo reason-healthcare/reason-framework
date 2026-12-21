@@ -4,6 +4,7 @@ import { ApplyPayload } from 'api/apply/route'
 import { is } from 'helpers'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import QuestionnaireRenderer from './QuestionnaireRenderer'
+import IssueList from 'components/IssueList'
 import ApplyButton from './ApplyButton'
 import PatientLoadModeSwitcher from 'components/apply-form/PatientLoadModeSwitcher'
 import SelectedPatientPreviewCard from 'components/apply-form/SelectedPatientPreviewCard'
@@ -55,6 +56,9 @@ const ApplyForm = ({
   const [isApplied, setIsApplied] = useState(false)
   const [isApplying, setIsApplying] = useState(false)
   const [currentStep, setCurrentStep] = useState(0)
+  const [applyErrorOutcome, setApplyErrorOutcome] = useState<
+    fhir4.OperationOutcome | undefined
+  >()
   const [selectedPatientSummary, setSelectedPatientSummary] = useState<
     PatientSummary | undefined
   >()
@@ -234,6 +238,21 @@ const ApplyForm = ({
     return undefined
   }
 
+  const getResponseOutcome = (json: unknown) =>
+    json != null &&
+    typeof json === 'object' &&
+    'outcome' in json &&
+    is.OperationOutcome(json.outcome)
+      ? json.outcome
+      : undefined
+
+  const getOutcomeToastMessage = (outcome: fhir4.OperationOutcome) => {
+    const [first, ...rest] = outcome.issue
+    const firstText = first?.diagnostics ?? first?.details?.text ?? first?.code
+    const more = rest.length > 0 ? ` (+${rest.length} more)` : ''
+    return `$apply failed: ${firstText}${more}`
+  }
+
   const handleApply = async (
     payload: Partial<ApplyPayload>,
     options?: { fromQuestionnaire?: boolean }
@@ -244,6 +263,8 @@ const ApplyForm = ({
 
     if (isValidForm(payload)) {
       setIsApplying(true)
+      setApplyErrorOutcome(undefined)
+      let failureOutcome: fhir4.OperationOutcome | undefined
       try {
         const response = await fetch(`/api/apply`, {
           method: 'POST',
@@ -255,6 +276,10 @@ const ApplyForm = ({
         const json = await response.json()
 
         if (!response.ok) {
+          failureOutcome = getResponseOutcome(json)
+          if (failureOutcome != null) {
+            throw new Error(getOutcomeToastMessage(failureOutcome))
+          }
           throw new Error(
             getResponseMessage(json) ??
               `Server error: Unable to run $apply (HTTP ${response.status})`
@@ -298,6 +323,7 @@ const ApplyForm = ({
         )
       } catch (error) {
         clearApplyOutputs()
+        setApplyErrorOutcome(failureOutcome)
         const errorMsg = getErrorMessage(error)
         messageApi.error(errorMsg)
         console.error(errorMsg, error)
@@ -555,6 +581,17 @@ const ApplyForm = ({
         ]}
         className="apply-steps"
       />
+      {applyErrorOutcome != null && (
+        <Alert
+          className="apply-error-alert"
+          type="error"
+          showIcon
+          closable
+          message="$apply failed"
+          description={<IssueList issues={applyErrorOutcome.issue} />}
+          onClose={() => setApplyErrorOutcome(undefined)}
+        />
+      )}
       {renderStepContent()}
     </div>
   )

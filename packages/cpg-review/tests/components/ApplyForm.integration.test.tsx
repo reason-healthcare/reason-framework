@@ -9,6 +9,7 @@ import {
 } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import ApplyForm from 'components/apply-form/ApplyForm'
+import serverError from '../fixtures/operation-outcome/06-http-500-operationoutcome.json'
 
 // Mock next/navigation and heavy child components to keep tests fast
 jest.mock('components/apply-form/QuestionnaireRenderer', () => ({
@@ -20,6 +21,9 @@ jest.mock('helpers', () => ({
   is: {
     Bundle: jest.fn((v: any) => v?.resourceType === 'Bundle'),
     Parameters: jest.fn((v: any) => v?.resourceType === 'Parameters'),
+    OperationOutcome: jest.fn(
+      (v: any) => v?.resourceType === 'OperationOutcome'
+    ),
     PlanDefinition: jest.fn(() => false),
     ActivityDefinition: jest.fn(() => false),
   },
@@ -317,6 +321,70 @@ describe('Package bundle recent selection integration', () => {
         expect(messageErrorSpy).toHaveBeenCalledWith(
           'Problem reaching CPG Engine endpoint http://127.0.0.1:8080/fhir/PlanDefinition/$r5.apply: fetch failed. Cause: connect ECONNREFUSED 127.0.0.1:8080'
         )
+      })
+    } finally {
+      global.fetch = originalFetch
+      useMessageSpy.mockRestore()
+      consoleErrorSpy.mockRestore()
+    }
+  })
+
+  it('shows a persistent alert listing OperationOutcome issues from a failed apply', async () => {
+    const originalFetch = global.fetch
+    const messageErrorSpy = jest.fn()
+    const useMessageSpy = jest
+      .spyOn(message, 'useMessage')
+      .mockReturnValue([
+        { error: messageErrorSpy },
+        <div key="message-holder" />,
+      ] as unknown as ReturnType<typeof message.useMessage>)
+    const consoleErrorSpy = jest
+      .spyOn(console, 'error')
+      .mockImplementation(jest.fn())
+    const outcome = {
+      ...serverError,
+      issue: [
+        ...serverError.issue,
+        { severity: 'error', code: 'exception', diagnostics: 'Second problem' },
+      ],
+    }
+    global.fetch = jest.fn().mockResolvedValueOnce({
+      ok: false,
+      status: 500,
+      json: async () => ({
+        message: 'Error running $apply: long combined message',
+        outcome,
+      }),
+    }) as typeof fetch
+
+    try {
+      renderForm()
+
+      await userEvent.click(
+        screen.getByRole('button', {
+          name: /select eve pack \[bundle\/test123\]/i,
+        })
+      )
+      await userEvent.click(screen.getByRole('button', { name: /^apply$/i }))
+
+      await waitFor(() => {
+        expect(messageErrorSpy).toHaveBeenCalledWith(
+          `$apply failed: ${serverError.issue[0].diagnostics} (+1 more)`
+        )
+      })
+
+      const alert = screen.getByRole('alert')
+      expect(within(alert).getByText('$apply failed')).toBeInTheDocument()
+      expect(
+        within(alert).getByText(serverError.issue[0].diagnostics)
+      ).toBeInTheDocument()
+      expect(within(alert).getByText('Second problem')).toBeInTheDocument()
+
+      await userEvent.click(
+        within(alert).getByRole('button', { name: /close/i })
+      )
+      await waitFor(() => {
+        expect(screen.queryByText('Second problem')).not.toBeInTheDocument()
       })
     } finally {
       global.fetch = originalFetch

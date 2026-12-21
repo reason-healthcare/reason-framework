@@ -1,0 +1,86 @@
+# OperationOutcome display in cpg-review
+
+Branch: `feat/operation-outcome-display`
+Fixtures: `tests/fixtures/operation-outcome/` (see its README for shapes and sources)
+
+## Background
+
+Engines (cqframework/clinical-reasoning → HAPI / cqf-ruler) report problems two ways:
+
+1. **Captured errors, HTTP 200.** One OperationOutcome per owning resource, in that
+   resource's `contained`, referenced from the resource root by
+   `extension[url=http://hl7.org/fhir/StructureDefinition/cqf-messages].valueReference = "#<id>"`.
+   Owners: top-level RequestGroup, nested RequestGroups, request resources (ServiceRequest, Task…),
+   QuestionnaireResponse (`$populate`). R4 `$apply` CarePlans flatten everything into
+   `CarePlan.contained` and reference the same OperationOutcome twice.
+2. **Uncaught errors, HTTP 4xx/5xx.** The response body is an OperationOutcome.
+
+clinical-reasoning issues are always `severity: error`, `code: exception`, free-text `diagnostics`,
+with no `expression`/`location`. So the UI maps issues to the **owning resource**, not to individual actions.
+
+Scope: OperationOutcome only (no SDC `issues`/`outcome` parameters, `Library/$evaluate`,
+batch `entry.response.outcome`, GuidanceResponse, `Bundle.issues`).
+
+## Checklist
+
+Test-driven: write/extend the Jest test first, then implement.
+Run: `npm test --workspace @reason-framework/cpg-review -- --no-coverage` (from repo root).
+
+### 1. Collect outcomes (pure helper)
+
+- [x] `is.OperationOutcome` guard in `helpers.tsx`
+- [x] `collectOperationOutcomes(resource | bundle)` → `{ owner, outcome }[]` (`utils/operationOutcome.ts`)
+  - [x] resolves `cqf-messages` `#id` references against the owner's `contained`, then enclosing containers
+  - [x] covers top-level RequestGroup, nested RequestGroups, request resources, QuestionnaireResponse
+  - [x] removes duplicate OperationOutcomes (the innermost owner wins, e.g. RequestGroup over CarePlan)
+  - [x] ignores unresolvable references / non-OperationOutcome targets
+  - [x] includes contained OperationOutcomes with no `cqf-messages` reference
+  - [x] returns `[]` for bundles without outcomes
+- [x] `formatOperationOutcomeMessage(outcome)` (diagnostics → details.text → code, joined by `; `)
+- [x] `highestSeverity(issues)` helper (fatal > error > warning > information)
+
+### 2. Results-level issue summary
+
+- [x] Shared `<IssueList>` (`components/IssueList.tsx`) component (severity tag with icon + text, diagnostics)
+- [ ] Badge in `ContentHeader` ("⚠ N issues", coloured by worst severity) when outcomes exist
+- [ ] New `'issues'` side-panel view, grouped by owner
+- [ ] "Show in graph" link selects the owning node
+- [ ] Post-apply toast: warning "Applied with N issues" instead of a plain success
+
+### 3. Error responses
+
+- [x] `api/apply/route.tsx`: detect an OperationOutcome body → return `{ message, outcome }`
+      where `message` is a readable summary built from diagnostics (not stringified JSON)
+- [x] `ApplyForm`: short toast (`$apply failed: <first> (+N more)`) plus a persistent, dismissible `Alert` listing the issues
+
+### 4. Graph node markers
+
+- [ ] Add optional `issues` to node data in `Flow.tsx`
+- [ ] Warning icon + tooltip on end nodes / sub-plan action nodes that own outcomes
+- [ ] Top-level RequestGroup issues appear only in the header badge
+
+### 5. Narrative panel
+
+- [ ] `Alert` at the top of `NarrativeDisplay` when the selected resource (or its `partOf` RequestGroup) has outcomes
+
+### 6. Questionnaire step
+
+- [ ] `Alert` above the questionnaire when the QuestionnaireResponse has a populate outcome
+
+### Wrap-up
+
+- [ ] `npx tsc --noEmit` in `packages/cpg-review`
+- [ ] `npm run fmt`
+- [ ] Manual check against a HAPI server with a failing dynamicValue
+
+## Deferred
+
+- Matching "Condition expression '…'" diagnostics to applicability nodes (heuristic, relies on message wording)
+- Per-item questionnaire markers (same reason)
+
+## Notes / decisions
+
+- Fixed a pre-existing break: `tests/api/applyRoute.test.ts` failed on main (`Request is not defined` under jsdom).
+  It now uses `@jest-environment node`, and `jest.setup.ts` guards its DOM shims with `typeof window !== 'undefined'`.
+- The route rewrites Docker-internal hosts inside the returned OperationOutcome as well as the message.
+- Non-OperationOutcome error bodies keep the previous behaviour (stringified JSON in `message`).
