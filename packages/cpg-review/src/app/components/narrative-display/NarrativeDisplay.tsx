@@ -17,6 +17,15 @@ import CodeBlock from './CodeBlock'
 import BackButton from '../BackButton'
 import SingleDisplayItem from './SingleDisplayItem'
 import ReadOnlyQuestionnaireRenderer from './ReadOnlyQuestionnaireRenderer'
+import ResourceIssuesAlert, {
+  issueCountText,
+} from 'components/ResourceIssuesAlert'
+import { useOperationOutcomes } from 'components/OperationOutcomesContext'
+import {
+  describeOutcomeOwner,
+  getIssuesForNodeResource,
+  getIssuesForOwner,
+} from 'utils/operationOutcome'
 import { NodeContent } from '@/types/NodeProps'
 import '@/styles/narrativeDisplay.css'
 
@@ -60,6 +69,7 @@ const NarrativeDisplay = ({
   const [contentFormat, setContentFormat] = useState<'text' | 'json'>('text')
 
   const navigate = useNavigate()
+  const operationOutcomes = useOperationOutcomes()
   const path = useLocation().pathname
   useEffect(() => {
     setResource(undefined)
@@ -131,6 +141,13 @@ const NarrativeDisplay = ({
         <CodeBlock code={JSON.stringify(resource, null, 1)} />
       )
 
+    const ownIssues = getIssuesForNodeResource(resource, operationOutcomes)
+    const partOf = narrativeContent?.partOf
+    const partOfIssues =
+      partOf != null && is.RequestGroup(partOf) && !is.RequestResource(resource)
+        ? getIssuesForOwner(partOf, operationOutcomes)
+        : []
+
     return (
       <div className="narrative-container-outer">
         <BackButton />
@@ -139,6 +156,23 @@ const NarrativeDisplay = ({
           style={{ marginTop: '1rem' }}
         >
           <h2>{`${formatResourceType(resource)}: ${formatTitle(resource)}`}</h2>
+          <ResourceIssuesAlert
+            className="narrative-issues-alert"
+            issues={ownIssues}
+            title={`${issueCountText(
+              ownIssues.length
+            )} reported for this resource`}
+          />
+          {partOf != null && (
+            <ResourceIssuesAlert
+              className="narrative-issues-alert"
+              issues={partOfIssues}
+              title={`${
+                describeOutcomeOwner(partOf).label
+              } reported ${issueCountText(partOfIssues.length)}`}
+              note="These were reported for the whole plan and may or may not affect this action."
+            />
+          )}
           {partOfIdentifier != null && (
             <SingleDisplayItem
               heading="Part Of"
