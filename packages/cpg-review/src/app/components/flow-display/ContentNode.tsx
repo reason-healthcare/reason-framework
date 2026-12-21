@@ -5,6 +5,10 @@ import { NodeProps } from '../../types/NodeProps'
 import { Tooltip } from 'antd'
 import { InfoCircleFilled } from '@ant-design/icons'
 import TargetHandle from './TargetHandle'
+import NodeIssueMarker from './NodeIssueMarker'
+import { useOperationOutcomes } from 'components/OperationOutcomesContext'
+import { getIssuesForNodeResource } from 'utils/operationOutcome'
+import '@/styles/issueList.css'
 
 const ContentNode = ({ data: nodeProps, id }: NodeProps) => {
   const {
@@ -18,6 +22,7 @@ const ContentNode = ({ data: nodeProps, id }: NodeProps) => {
     inactive,
   } = nodeProps
   const { resource } = nodeContent
+  const issues = getIssuesForNodeResource(resource, useOperationOutcomes())
 
   let selectionDetail
   if (
@@ -52,6 +57,7 @@ const ContentNode = ({ data: nodeProps, id }: NodeProps) => {
         }`}
       >
         {handle?.includes('target') ? <TargetHandle /> : null}
+        {issues.length > 0 && <NodeIssueMarker issues={issues} />}
         <div onClick={handleNodeClick}>
           {label ? (
             <p>{label}</p>

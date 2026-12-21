@@ -3,6 +3,7 @@ import {
   collectOperationOutcomes,
   describeOutcomeOwner,
   formatOperationOutcomeMessage,
+  getIssuesForNodeResource,
   highestSeverity,
   summarizeOperationOutcomes,
 } from 'utils/operationOutcome'
@@ -203,5 +204,49 @@ describe('describeOutcomeOwner', () => {
         intent: 'proposal',
       })
     ).toEqual({ kind: 'plan', label: 'Plan: RequestGroup/no-canonical' })
+  })
+})
+
+describe('getIssuesForNodeResource', () => {
+  it('returns issues owned by a request resource node', () => {
+    const outcomes = collectOperationOutcomes(requestAndQr as fhir4.Bundle)
+    const serviceRequest = requestAndQr.entry[1]
+      .resource as fhir4.ServiceRequest
+    expect(getIssuesForNodeResource(serviceRequest, outcomes)).toEqual(
+      outcomes[0].outcome.issue
+    )
+  })
+
+  it("returns a nested RequestGroup's issues for the action that references it", () => {
+    const outcomes = collectOperationOutcomes(nested as fhir4.Bundle)
+    const action: fhir4.RequestGroupAction = {
+      title: 'Child pathway',
+      resource: { reference: 'RequestGroup/oo-mock-child' },
+    }
+    expect(getIssuesForNodeResource(action, outcomes)).toEqual(
+      outcomes[1].outcome.issue
+    )
+  })
+
+  it("does not attribute a request resource's issues to the action that references it", () => {
+    const outcomes = collectOperationOutcomes(requestAndQr as fhir4.Bundle)
+    const action: fhir4.RequestGroupAction = {
+      title: 'Send referral',
+      resource: { reference: 'ServiceRequest/oo-mock-referral' },
+    }
+    expect(getIssuesForNodeResource(action, outcomes)).toEqual([])
+  })
+
+  it('returns no issues for definitions or when there are no outcomes', () => {
+    const outcomes = collectOperationOutcomes(nested as fhir4.Bundle)
+    expect(
+      getIssuesForNodeResource({ title: 'Plan action' }, outcomes)
+    ).toEqual([])
+    expect(
+      getIssuesForNodeResource(
+        requestAndQr.entry[1].resource as fhir4.ServiceRequest,
+        []
+      )
+    ).toEqual([])
   })
 })
