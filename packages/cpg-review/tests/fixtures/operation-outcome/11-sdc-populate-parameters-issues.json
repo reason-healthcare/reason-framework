@@ -10,7 +10,11 @@
         "status": "in-progress",
         "subject": { "reference": "Patient/example" },
         "item": [
-          { "linkId": "smoker", "text": "Current smoker?", "answer": [{ "valueBoolean": false }] },
+          {
+            "linkId": "smoker",
+            "text": "Current smoker?",
+            "answer": [{ "valueBoolean": false }]
+          },
           { "linkId": "last-a1c", "text": "Most recent HbA1c (%)" }
         ]
       }

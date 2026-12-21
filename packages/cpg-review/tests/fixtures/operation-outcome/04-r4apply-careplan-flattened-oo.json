@@ -17,7 +17,9 @@
           "valueReference": { "reference": "#apply-outcome-oo-mock-careplan" }
         }
       ],
-      "instantiatesCanonical": ["http://example.org/fhir/PlanDefinition/ExamplePlan"],
+      "instantiatesCanonical": [
+        "http://example.org/fhir/PlanDefinition/ExamplePlan"
+      ],
       "status": "draft",
       "intent": "proposal",
       "subject": { "reference": "Patient/example" },
@@ -48,7 +50,9 @@
       ]
     }
   ],
-  "instantiatesCanonical": ["http://example.org/fhir/PlanDefinition/ExamplePlan"],
+  "instantiatesCanonical": [
+    "http://example.org/fhir/PlanDefinition/ExamplePlan"
+  ],
   "status": "draft",
   "intent": "proposal",
   "subject": { "reference": "Patient/example" },
