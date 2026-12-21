@@ -10,7 +10,9 @@
         "extension": [
           {
             "url": "http://hl7.org/fhir/StructureDefinition/cqf-messages",
-            "valueReference": { "reference": "#apply-outcome-oo-mock-plan-level" }
+            "valueReference": {
+              "reference": "#apply-outcome-oo-mock-plan-level"
+            }
           }
         ],
         "contained": [
@@ -31,7 +33,9 @@
             ]
           }
         ],
-        "instantiatesCanonical": ["http://example.org/fhir/PlanDefinition/ExamplePlan"],
+        "instantiatesCanonical": [
+          "http://example.org/fhir/PlanDefinition/ExamplePlan"
+        ],
         "status": "draft",
         "intent": "proposal",
         "subject": { "reference": "Patient/example" },
