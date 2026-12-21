@@ -317,6 +317,9 @@ export const is = {
   Bundle: (resource: any): resource is fhir4.Bundle => {
     return resource?.resourceType === 'Bundle'
   },
+  OperationOutcome: (resource: any): resource is fhir4.OperationOutcome => {
+    return resource?.resourceType === 'OperationOutcome'
+  },
   Library: (resource: any): resource is fhir4.Library => {
     return resource?.resourceType === 'Library'
   },
