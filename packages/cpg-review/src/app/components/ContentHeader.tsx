@@ -1,11 +1,14 @@
 import { formatTitle } from 'helpers'
 import { UserOutlined, CloseOutlined } from '@ant-design/icons'
 import { SidePanelView } from 'page'
+import IssuesSummaryBadge from './IssuesSummaryBadge'
+import { CollectedOperationOutcome } from 'utils/operationOutcome'
 
 interface ContentHeaderProps {
   planDefinition: fhir4.PlanDefinition | undefined
   requestsBundle: fhir4.Bundle | undefined
   contextReference: string | undefined
+  operationOutcomes: CollectedOperationOutcome[]
   setSidePanelView: React.Dispatch<React.SetStateAction<SidePanelView>>
   setRequestsBundle: React.Dispatch<
     React.SetStateAction<fhir4.Bundle | undefined>
@@ -16,6 +19,7 @@ const ContentHeader = ({
   planDefinition,
   requestsBundle,
   contextReference,
+  operationOutcomes,
   setSidePanelView,
   setRequestsBundle,
 }: ContentHeaderProps) => {
@@ -32,6 +36,10 @@ const ContentHeader = ({
       </div>
       {requestsBundle != null && contextReference != null ? (
         <div className="context">
+          <IssuesSummaryBadge
+            outcomes={operationOutcomes}
+            onClick={() => setSidePanelView('issues')}
+          />
           <div className="context-tag">
             <UserOutlined style={{ fontSize: '14px' }} />
             {contextReference}

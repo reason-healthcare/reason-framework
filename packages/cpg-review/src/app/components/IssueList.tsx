@@ -9,7 +9,7 @@ import '@/styles/issueList.css'
 
 type Severity = fhir4.OperationOutcomeIssue['severity']
 
-const SEVERITY_DISPLAY: Record<
+export const SEVERITY_DISPLAY: Record<
   Severity,
   { label: string; color: string; icon: React.ReactNode }
 > = {

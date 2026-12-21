@@ -5,6 +5,10 @@ import { is } from 'helpers'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import QuestionnaireRenderer from './QuestionnaireRenderer'
 import IssueList from 'components/IssueList'
+import {
+  collectOperationOutcomes,
+  summarizeOperationOutcomes,
+} from 'utils/operationOutcome'
 import ApplyButton from './ApplyButton'
 import PatientLoadModeSwitcher from 'components/apply-form/PatientLoadModeSwitcher'
 import SelectedPatientPreviewCard from 'components/apply-form/SelectedPatientPreviewCard'
@@ -56,6 +60,7 @@ const ApplyForm = ({
   const [isApplied, setIsApplied] = useState(false)
   const [isApplying, setIsApplying] = useState(false)
   const [currentStep, setCurrentStep] = useState(0)
+  const [appliedIssueCount, setAppliedIssueCount] = useState(0)
   const [applyErrorOutcome, setApplyErrorOutcome] = useState<
     fhir4.OperationOutcome | undefined
   >()
@@ -297,6 +302,17 @@ const ApplyForm = ({
         }
 
         setRequestsBundle(bundle)
+        const { issueCount } = summarizeOperationOutcomes(
+          collectOperationOutcomes(bundle)
+        )
+        setAppliedIssueCount(issueCount)
+        if (issueCount > 0) {
+          messageApi.warning(
+            `Applied with ${issueCount} ${
+              issueCount === 1 ? 'issue' : 'issues'
+            }`
+          )
+        }
         // Find QuestionnaireResponse
         const questionnaireResponseEntry = bundle.entry?.find(
           (e: any) => e.resource?.resourceType === 'QuestionnaireResponse'
@@ -512,12 +528,23 @@ const ApplyForm = ({
       )
     }
 
+    const hasIssues = appliedIssueCount > 0
     return (
       <Alert
-        className="success-alert"
-        message="Applied!"
-        description="Return to steps 1 or 2 or clear current patient context to return to plan definition"
-        type="success"
+        className={hasIssues ? undefined : 'success-alert'}
+        message={
+          hasIssues
+            ? `Applied with ${appliedIssueCount} ${
+                appliedIssueCount === 1 ? 'issue' : 'issues'
+              }`
+            : 'Applied!'
+        }
+        description={
+          hasIssues
+            ? 'The engine reported problems while applying this plan. Recommendations may be incomplete.'
+            : 'Return to steps 1 or 2 or clear current patient context to return to plan definition'
+        }
+        type={hasIssues ? 'warning' : 'success'}
         showIcon
         action={
           <div
@@ -527,6 +554,15 @@ const ApplyForm = ({
               flexDirection: 'column',
             }}
           >
+            {hasIssues && (
+              <button
+                className="button"
+                type="button"
+                onClick={() => setSidePanelView('issues')}
+              >
+                View issues
+              </button>
+            )}
             <button
               className="button"
               type="button"

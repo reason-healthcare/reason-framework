@@ -17,7 +17,7 @@ const UploadSection = dynamic(() => import('@/components/UploadSection'), {
   loading: () => <LoadIndicator />,
 })
 
-export type SidePanelView = 'apply' | 'narrative' | undefined
+export type SidePanelView = 'apply' | 'narrative' | 'issues' | undefined
 
 export default function App() {
   const [resolver, setResolver] = useState<BrowserResolver | undefined>()
