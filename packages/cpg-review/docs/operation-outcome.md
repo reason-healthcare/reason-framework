@@ -71,8 +71,8 @@ Run: `npm test --workspace @reason-framework/cpg-review -- --no-coverage` (from 
 
 ### Wrap-up
 
-- [ ] `npx tsc --noEmit` in `packages/cpg-review`
-- [ ] `npm run fmt`
+- [x] `npx tsc --noEmit` in `packages/cpg-review`
+- [x] Prettier on all files changed on the branch (not a repo-wide `npm run fmt`, to avoid unrelated churn)
 - [ ] Manual check against a HAPI server with a failing dynamicValue
 
 ## Deferred
