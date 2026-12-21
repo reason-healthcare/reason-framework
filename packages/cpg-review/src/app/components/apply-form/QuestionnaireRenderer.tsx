@@ -11,6 +11,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Alert } from 'antd'
 import LoadIndicator from '../LoadIndicator'
 import ApplyButton from './ApplyButton'
+import ResourceIssuesAlert from '../ResourceIssuesAlert'
+import { collectOperationOutcomes } from 'utils/operationOutcome'
 
 interface QuestionnaireRendererProps {
   questionnaireResponseServer: fhir4.QuestionnaireResponse | undefined
@@ -124,9 +126,19 @@ const QuestionnaireRenderer = ({
 
   const queryClient = useRendererQueryClient()
 
+  const prefillIssues = collectOperationOutcomes(
+    questionnaireResponseServer
+  ).flatMap(({ outcome }) => outcome.issue)
+
   return (
     // The RendererThemeProvider provides the default renderer theme based on Material UI
     <RendererThemeProvider>
+      <ResourceIssuesAlert
+        className="questionnaire-issues-alert"
+        issues={prefillIssues}
+        title="Some answers couldn't be prefilled"
+        note="Check blank answers before continuing."
+      />
       <QueryClientProvider client={queryClient as unknown as QueryClient}>
         <BaseRenderer />
       </QueryClientProvider>
