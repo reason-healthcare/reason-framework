@@ -1,0 +1,149 @@
+import { is } from 'helpers'
+import {
+  collectOperationOutcomes,
+  formatOperationOutcomeMessage,
+  highestSeverity,
+} from 'utils/operationOutcome'
+import planLevel from '../fixtures/operation-outcome/01-r5apply-bundle-plan-level-oo.json'
+import nested from '../fixtures/operation-outcome/02-r5apply-bundle-nested-oo.json'
+import requestAndQr from '../fixtures/operation-outcome/03-r5apply-bundle-request-and-qr-oo.json'
+import carePlan from '../fixtures/operation-outcome/04-r4apply-careplan-flattened-oo.json'
+import severityMix from '../fixtures/operation-outcome/10-spec-allowed-severity-mix-oo.json'
+
+const CQF_MESSAGES = 'http://hl7.org/fhir/StructureDefinition/cqf-messages'
+
+const ownerKeys = (results: ReturnType<typeof collectOperationOutcomes>) =>
+  results.map((r) => `${r.owner.resourceType}/${r.owner.id}->${r.outcome.id}`)
+
+describe('is.OperationOutcome', () => {
+  it('identifies OperationOutcome resources', () => {
+    expect(is.OperationOutcome(severityMix)).toBe(true)
+    expect(is.OperationOutcome({ resourceType: 'Bundle' })).toBe(false)
+    expect(is.OperationOutcome(undefined)).toBe(false)
+  })
+})
+
+describe('collectOperationOutcomes', () => {
+  it('returns the outcome contained in the top-level RequestGroup', () => {
+    const results = collectOperationOutcomes(planLevel as fhir4.Bundle)
+    expect(ownerKeys(results)).toEqual([
+      'RequestGroup/oo-mock-plan-level->apply-outcome-oo-mock-plan-level',
+    ])
+    expect(results[0].outcome.issue).toHaveLength(2)
+  })
+
+  it('returns separate outcomes for parent and nested RequestGroups', () => {
+    const results = collectOperationOutcomes(nested as fhir4.Bundle)
+    expect(ownerKeys(results)).toEqual([
+      'RequestGroup/oo-mock-parent->apply-outcome-oo-mock-parent',
+      'RequestGroup/oo-mock-child->apply-outcome-oo-mock-child',
+    ])
+  })
+
+  it('returns outcomes owned by request resources and QuestionnaireResponses', () => {
+    const results = collectOperationOutcomes(requestAndQr as fhir4.Bundle)
+    expect(ownerKeys(results)).toEqual([
+      'ServiceRequest/oo-mock-referral->apply-outcome-oo-mock-referral',
+      'QuestionnaireResponse/oo-mock-intake-response->populate-outcome-oo-mock-intake-response',
+    ])
+  })
+
+  it('resolves references against the enclosing container and de-duplicates (R4 CarePlan)', () => {
+    const results = collectOperationOutcomes(carePlan as fhir4.CarePlan)
+    expect(ownerKeys(results)).toEqual([
+      'RequestGroup/oo-mock-careplan->apply-outcome-oo-mock-careplan',
+    ])
+  })
+
+  it('includes contained outcomes that are not referenced by cqf-messages', () => {
+    const serviceRequest: fhir4.ServiceRequest = {
+      resourceType: 'ServiceRequest',
+      id: 'sr',
+      status: 'draft',
+      intent: 'proposal',
+      subject: { reference: 'Patient/example' },
+      contained: [
+        {
+          resourceType: 'OperationOutcome',
+          id: 'unreferenced',
+          issue: [{ severity: 'error', code: 'exception' }],
+        },
+      ],
+    }
+    const bundle: fhir4.Bundle = {
+      resourceType: 'Bundle',
+      type: 'collection',
+      entry: [{ resource: serviceRequest }],
+    }
+    expect(ownerKeys(collectOperationOutcomes(bundle))).toEqual([
+      'ServiceRequest/sr->unreferenced',
+    ])
+  })
+
+  it('ignores unresolvable references and non-OperationOutcome targets', () => {
+    const requestGroup: fhir4.RequestGroup = {
+      resourceType: 'RequestGroup',
+      id: 'rg',
+      status: 'draft',
+      intent: 'proposal',
+      extension: [
+        { url: CQF_MESSAGES, valueReference: { reference: '#missing' } },
+        { url: CQF_MESSAGES, valueReference: { reference: '#sr' } },
+        {
+          url: CQF_MESSAGES,
+          valueReference: { reference: 'OperationOutcome/external' },
+        },
+      ],
+      contained: [
+        {
+          resourceType: 'ServiceRequest',
+          id: 'sr',
+          status: 'draft',
+          intent: 'proposal',
+          subject: { reference: 'Patient/example' },
+        },
+      ],
+    }
+    expect(collectOperationOutcomes(requestGroup)).toEqual([])
+  })
+
+  it('returns an empty list when there are no outcomes', () => {
+    expect(
+      collectOperationOutcomes({ resourceType: 'Bundle', type: 'collection' })
+    ).toEqual([])
+    expect(collectOperationOutcomes(undefined)).toEqual([])
+  })
+})
+
+describe('highestSeverity', () => {
+  it('returns the most severe issue severity', () => {
+    expect(
+      highestSeverity(severityMix.issue as fhir4.OperationOutcomeIssue[])
+    ).toBe('fatal')
+    expect(
+      highestSeverity([
+        { severity: 'information', code: 'informational' },
+        { severity: 'warning', code: 'not-found' },
+      ])
+    ).toBe('warning')
+  })
+
+  it('returns undefined for no issues', () => {
+    expect(highestSeverity([])).toBeUndefined()
+  })
+})
+
+describe('formatOperationOutcomeMessage', () => {
+  it('joins issue diagnostics, falling back to details text and code', () => {
+    expect(
+      formatOperationOutcomeMessage({
+        resourceType: 'OperationOutcome',
+        issue: [
+          { severity: 'error', code: 'exception', diagnostics: 'First' },
+          { severity: 'error', code: 'invalid', details: { text: 'Second' } },
+          { severity: 'warning', code: 'not-found' },
+        ],
+      })
+    ).toBe('First; Second; not-found')
+  })
+})
