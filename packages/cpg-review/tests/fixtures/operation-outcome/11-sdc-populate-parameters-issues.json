@@ -1,0 +1,33 @@
+{
+  "resourceType": "Parameters",
+  "parameter": [
+    {
+      "name": "response",
+      "resource": {
+        "resourceType": "QuestionnaireResponse",
+        "id": "oo-mock-populate-response",
+        "questionnaire": "http://example.org/fhir/Questionnaire/oo-mock-intake",
+        "status": "in-progress",
+        "subject": { "reference": "Patient/example" },
+        "item": [
+          { "linkId": "smoker", "text": "Current smoker?", "answer": [{ "valueBoolean": false }] },
+          { "linkId": "last-a1c", "text": "Most recent HbA1c (%)" }
+        ]
+      }
+    },
+    {
+      "name": "issues",
+      "resource": {
+        "resourceType": "OperationOutcome",
+        "issue": [
+          {
+            "severity": "warning",
+            "code": "not-found",
+            "diagnostics": "No Observation found for initialExpression 'Most Recent A1c'; item left blank.",
+            "expression": ["QuestionnaireResponse.item[1]"]
+          }
+        ]
+      }
+    }
+  ]
+}
