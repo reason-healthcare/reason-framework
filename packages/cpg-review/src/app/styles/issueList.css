@@ -1,0 +1,40 @@
+.issue-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.issue-list-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.issue-severity {
+  flex-shrink: 0;
+  margin-inline-end: 0;
+}
+
+.issue-body {
+  min-width: 0;
+}
+
+.issue-text,
+.issue-secondary {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.issue-secondary {
+  color: var(--neutral-600);
+}
+
+.issue-expression {
+  display: block;
+  font-size: 0.85em;
+  color: var(--neutral-600);
+  overflow-wrap: anywhere;
+}
