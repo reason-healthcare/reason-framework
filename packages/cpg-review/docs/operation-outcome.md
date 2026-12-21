@@ -55,9 +55,10 @@ Run: `npm test --workspace @reason-framework/cpg-review -- --no-coverage` (from 
 
 ### 4. Graph node markers
 
-- [ ] Add optional `issues` to node data in `Flow.tsx`
-- [ ] Warning icon + tooltip on end nodes / sub-plan action nodes that own outcomes
-- [ ] Top-level RequestGroup issues appear only in the header badge
+- [x] Provide outcomes to nodes. Done with `OperationOutcomesContext` (set in `ContentSection`) plus
+      `getIssuesForNodeResource` instead of threading `issues` through `Flow.tsx` node data
+- [x] Warning icon + tooltip on end nodes / sub-plan action nodes that own outcomes (`NodeIssueMarker`)
+- [x] Top-level RequestGroup issues appear only in the header badge
 
 ### 5. Narrative panel
 
@@ -88,3 +89,7 @@ Run: `npm test --workspace @reason-framework/cpg-review -- --no-coverage` (from 
 - "Show in graph" is offered only for request-resource owners: their node ids are deterministic
   (`getNodeIdFromResource`). Sub-plan action nodes use random ids, so selecting them waits on step 4.
 - The `ApplyForm` test's `helpers` mock now includes `QuestionnaireResponse`/`Questionnaire`; no earlier test covered a successful apply.
+- Context instead of node data: `Flow` rebuilds nodes in several places (expand/collapse, request-group flow), so
+  each node looks up its own issues at render time. `NarrativeDisplay` (step 5) can use the same context.
+- "Show in graph" no longer forces the narrative view. `FlowDisplay` switches to it once it finds the node,
+  so the issues panel stays open when the node isn't visible.
