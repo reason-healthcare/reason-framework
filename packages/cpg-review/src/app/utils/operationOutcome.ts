@@ -128,3 +128,37 @@ export const formatOperationOutcomeMessage = (
   outcome.issue
     .map((issue) => issue.diagnostics ?? issue.details?.text ?? issue.code)
     .join('; ')
+
+export const summarizeOperationOutcomes = (
+  collected: CollectedOperationOutcome[]
+) => {
+  const issues = collected.flatMap(({ outcome }) => outcome.issue)
+  return { issueCount: issues.length, severity: highestSeverity(issues) }
+}
+
+export type OutcomeOwnerKind =
+  | 'plan'
+  | 'request'
+  | 'questionnaire-response'
+  | 'other'
+
+/** Describes the resource an outcome was reported against, for grouping in the UI */
+export const describeOutcomeOwner = (
+  owner: fhir4.FhirResource
+): { kind: OutcomeOwnerKind; label: string } => {
+  const reference = `${owner.resourceType}/${owner.id}`
+  if (is.RequestGroup(owner)) {
+    const planName = owner.instantiatesCanonical?.[0]
+      ?.split('|')[0]
+      .split('/')
+      .pop()
+    return { kind: 'plan', label: `Plan: ${planName ?? reference}` }
+  }
+  if (is.QuestionnaireResponse(owner)) {
+    return { kind: 'questionnaire-response', label: 'Questionnaire response' }
+  }
+  if (is.RequestResource(owner)) {
+    return { kind: 'request', label: reference }
+  }
+  return { kind: 'other', label: reference }
+}
