@@ -1,0 +1,60 @@
+{
+  "resourceType": "Bundle",
+  "id": "oo-mock-plan-level",
+  "type": "collection",
+  "entry": [
+    {
+      "resource": {
+        "resourceType": "RequestGroup",
+        "id": "oo-mock-plan-level",
+        "extension": [
+          {
+            "url": "http://hl7.org/fhir/StructureDefinition/cqf-messages",
+            "valueReference": { "reference": "#apply-outcome-oo-mock-plan-level" }
+          }
+        ],
+        "contained": [
+          {
+            "resourceType": "OperationOutcome",
+            "id": "apply-outcome-oo-mock-plan-level",
+            "issue": [
+              {
+                "severity": "error",
+                "code": "exception",
+                "diagnostics": "DynamicValue resolution for path action.description encountered exception: Could not resolve expression reference 'Recommendation Text' in library 'ExampleLogic'."
+              },
+              {
+                "severity": "error",
+                "code": "exception",
+                "diagnostics": "Condition expression 'Is Eligible' encountered exception: Could not resolve call to operator Exists with signature (System.Integer)."
+              }
+            ]
+          }
+        ],
+        "instantiatesCanonical": ["http://example.org/fhir/PlanDefinition/ExamplePlan"],
+        "status": "draft",
+        "intent": "proposal",
+        "subject": { "reference": "Patient/example" },
+        "action": [
+          {
+            "title": "Order screening",
+            "resource": { "reference": "ServiceRequest/oo-mock-screening" }
+          },
+          {
+            "title": "Counsel patient"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "ServiceRequest",
+        "id": "oo-mock-screening",
+        "status": "draft",
+        "intent": "proposal",
+        "subject": { "reference": "Patient/example" },
+        "code": { "text": "Screening test" }
+      }
+    }
+  ]
+}

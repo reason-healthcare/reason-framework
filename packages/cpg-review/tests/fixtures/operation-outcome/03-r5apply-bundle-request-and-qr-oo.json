@@ -1,0 +1,114 @@
+{
+  "resourceType": "Bundle",
+  "id": "oo-mock-request-and-qr",
+  "type": "collection",
+  "entry": [
+    {
+      "resource": {
+        "resourceType": "RequestGroup",
+        "id": "oo-mock-request-and-qr",
+        "instantiatesCanonical": ["http://example.org/fhir/PlanDefinition/ExamplePlan"],
+        "status": "draft",
+        "intent": "proposal",
+        "subject": { "reference": "Patient/example" },
+        "action": [
+          {
+            "title": "Send referral",
+            "resource": { "reference": "ServiceRequest/oo-mock-referral" }
+          },
+          {
+            "title": "Collect intake",
+            "resource": { "reference": "Task/oo-mock-intake-task" }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "ServiceRequest",
+        "id": "oo-mock-referral",
+        "extension": [
+          {
+            "url": "http://hl7.org/fhir/StructureDefinition/cqf-messages",
+            "valueReference": { "reference": "#apply-outcome-oo-mock-referral" }
+          }
+        ],
+        "contained": [
+          {
+            "resourceType": "OperationOutcome",
+            "id": "apply-outcome-oo-mock-referral",
+            "issue": [
+              {
+                "severity": "error",
+                "code": "exception",
+                "diagnostics": "DynamicValue resolution for path reasonCode encountered exception: Expression 'Referral Reason' returned a value of type String; expected CodeableConcept."
+              }
+            ]
+          }
+        ],
+        "status": "draft",
+        "intent": "proposal",
+        "subject": { "reference": "Patient/example" },
+        "code": { "text": "Referral" }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Task",
+        "id": "oo-mock-intake-task",
+        "status": "draft",
+        "intent": "proposal",
+        "for": { "reference": "Patient/example" },
+        "focus": { "reference": "Questionnaire/oo-mock-intake" }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Questionnaire",
+        "id": "oo-mock-intake",
+        "url": "http://example.org/fhir/Questionnaire/oo-mock-intake",
+        "status": "active",
+        "item": [
+          { "linkId": "smoker", "text": "Current smoker?", "type": "boolean" },
+          { "linkId": "last-a1c", "text": "Most recent HbA1c (%)", "type": "decimal" }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "QuestionnaireResponse",
+        "id": "oo-mock-intake-response",
+        "extension": [
+          {
+            "url": "http://hl7.org/fhir/StructureDefinition/cqf-messages",
+            "valueReference": { "reference": "#populate-outcome-oo-mock-intake-response" }
+          }
+        ],
+        "contained": [
+          {
+            "resourceType": "OperationOutcome",
+            "id": "populate-outcome-oo-mock-intake-response",
+            "issue": [
+              {
+                "severity": "error",
+                "code": "exception",
+                "diagnostics": "Error encountered evaluating initial expression for item last-a1c: Could not resolve expression reference 'Most Recent A1c' in library 'IntakeLogic'."
+              }
+            ]
+          }
+        ],
+        "questionnaire": "http://example.org/fhir/Questionnaire/oo-mock-intake",
+        "status": "in-progress",
+        "subject": { "reference": "Patient/example" },
+        "item": [
+          {
+            "linkId": "smoker",
+            "text": "Current smoker?",
+            "answer": [{ "valueBoolean": false }]
+          },
+          { "linkId": "last-a1c", "text": "Most recent HbA1c (%)" }
+        ]
+      }
+    }
+  ]
+}
