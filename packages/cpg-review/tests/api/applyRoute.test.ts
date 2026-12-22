@@ -1,6 +1,11 @@
 /**
  * @jest-environment node
  */
+// helpers.tsx is a client module (React context); importing it from an API route breaks in Next.js
+jest.mock('helpers', () => {
+  throw new Error('API routes must not import client-only helpers')
+})
+
 import { POST } from '../../src/app/api/apply/route'
 import serverError from '../fixtures/operation-outcome/06-http-500-operationoutcome.json'
 

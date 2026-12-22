@@ -5,8 +5,10 @@ import {
   toServerReachableEndpointUrl,
   toUserFacingEndpointText,
 } from './endpointUrls'
-import { is } from 'helpers'
-import { formatOperationOutcomeMessage } from 'utils/operationOutcome'
+import {
+  formatOperationOutcomeMessage,
+  isOperationOutcome,
+} from 'utils/operationOutcomeMessage'
 
 const getQuestionnaireCanonical = (questionnaire: fhir4.Questionnaire) => {
   if (questionnaire.url != null) {
@@ -168,7 +170,7 @@ export async function POST(req: NextRequest) {
     const json = await response.json()
 
     if (!response.ok) {
-      if (is.OperationOutcome(json)) {
+      if (isOperationOutcome(json)) {
         const outcome: fhir4.OperationOutcome = JSON.parse(
           toUserFacingEndpointText(JSON.stringify(json))
         )
