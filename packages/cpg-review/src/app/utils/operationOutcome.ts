@@ -1,5 +1,7 @@
 import { is } from 'helpers'
 
+export { formatOperationOutcomeMessage } from './operationOutcomeMessage'
+
 export const CQF_MESSAGES_URL =
   'http://hl7.org/fhir/StructureDefinition/cqf-messages'
 
@@ -120,14 +122,6 @@ export const collectOperationOutcomes = (
 
   return results
 }
-
-/** Builds a readable, single-line summary of an OperationOutcome's issues */
-export const formatOperationOutcomeMessage = (
-  outcome: fhir4.OperationOutcome
-) =>
-  outcome.issue
-    .map((issue) => issue.diagnostics ?? issue.details?.text ?? issue.code)
-    .join('; ')
 
 export const summarizeOperationOutcomes = (
   collected: CollectedOperationOutcome[]
