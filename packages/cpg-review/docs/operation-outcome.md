@@ -1,0 +1,96 @@
+# OperationOutcome display in cpg-review
+
+Branch: `feat/operation-outcome-display`
+Fixtures: `tests/fixtures/operation-outcome/` (see its README for shapes and sources)
+
+## Background
+
+Engines (cqframework/clinical-reasoning → HAPI / cqf-ruler) report problems two ways:
+
+1. **Captured errors, HTTP 200.** One OperationOutcome per owning resource, in that
+   resource's `contained`, referenced from the resource root by
+   `extension[url=http://hl7.org/fhir/StructureDefinition/cqf-messages].valueReference = "#<id>"`.
+   Owners: top-level RequestGroup, nested RequestGroups, request resources (ServiceRequest, Task…),
+   QuestionnaireResponse (`$populate`). R4 `$apply` CarePlans flatten everything into
+   `CarePlan.contained` and reference the same OperationOutcome twice.
+2. **Uncaught errors, HTTP 4xx/5xx.** The response body is an OperationOutcome.
+
+clinical-reasoning issues are always `severity: error`, `code: exception`, free-text `diagnostics`,
+with no `expression`/`location`. So the UI maps issues to the **owning resource**, not to individual actions.
+
+Scope: OperationOutcome only (no SDC `issues`/`outcome` parameters, `Library/$evaluate`,
+batch `entry.response.outcome`, GuidanceResponse, `Bundle.issues`).
+
+## Checklist
+
+Test-driven: write/extend the Jest test first, then implement.
+Run: `npm test --workspace @reason-framework/cpg-review -- --no-coverage` (from repo root).
+
+### 1. Collect outcomes (pure helper)
+
+- [x] `is.OperationOutcome` guard in `helpers.tsx`
+- [x] `collectOperationOutcomes(resource | bundle)` → `{ owner, outcome }[]` (`utils/operationOutcome.ts`)
+  - [x] resolves `cqf-messages` `#id` references against the owner's `contained`, then enclosing containers
+  - [x] covers top-level RequestGroup, nested RequestGroups, request resources, QuestionnaireResponse
+  - [x] removes duplicate OperationOutcomes (the innermost owner wins, e.g. RequestGroup over CarePlan)
+  - [x] ignores unresolvable references / non-OperationOutcome targets
+  - [x] includes contained OperationOutcomes with no `cqf-messages` reference
+  - [x] returns `[]` for bundles without outcomes
+- [x] `formatOperationOutcomeMessage(outcome)` (diagnostics → details.text → code, joined by `; `)
+- [x] `highestSeverity(issues)` helper (fatal > error > warning > information)
+
+### 2. Results-level issue summary
+
+- [x] Shared `<IssueList>` (`components/IssueList.tsx`) component (severity tag with icon + text, diagnostics)
+- [x] Badge in `ContentHeader` (`IssuesSummaryBadge`) ("⚠ N issues", coloured by worst severity) when outcomes exist
+- [x] New `'issues'` side-panel view, grouped by owner (`IssuesPanel`), with an "incomplete recommendations" note
+- [x] "Show in graph" link selects the owning node (request resources only; see notes)
+- [x] Post-apply toast: warning "Applied with N issues" instead of a plain success
+
+### 3. Error responses
+
+- [x] `api/apply/route.tsx`: detect an OperationOutcome body → return `{ message, outcome }`
+      where `message` is a readable summary built from diagnostics (not stringified JSON)
+- [x] `ApplyForm`: short toast (`$apply failed: <first> (+N more)`) plus a persistent, dismissible `Alert` listing the issues
+
+### 4. Graph node markers
+
+- [x] Provide outcomes to nodes. Done with `OperationOutcomesContext` (set in `ContentSection`) plus
+      `getIssuesForNodeResource` instead of threading `issues` through `Flow.tsx` node data
+- [x] Warning icon + tooltip on end nodes / sub-plan action nodes that own outcomes (`NodeIssueMarker`)
+- [x] Top-level RequestGroup issues appear only in the header badge
+
+### 5. Narrative panel
+
+- [x] `Alert` at the top of `NarrativeDisplay` when the selected resource (or its `partOf` RequestGroup) has outcomes (`ResourceIssuesAlert`)
+  - plan-level issues on an action are labelled "may or may not affect this action" because they carry no location
+
+### 6. Questionnaire step
+
+- [x] `Alert` above the questionnaire when the QuestionnaireResponse has a populate outcome ("Some answers couldn't be prefilled")
+
+### Wrap-up
+
+- [x] `npx tsc --noEmit` in `packages/cpg-review`
+- [x] Prettier on all files changed on the branch (not a repo-wide `npm run fmt`, to avoid unrelated churn)
+- [ ] Manual check against a HAPI server with a failing dynamicValue
+
+## Deferred
+
+- Matching "Condition expression '…'" diagnostics to applicability nodes (heuristic, relies on message wording)
+- Per-item questionnaire markers (same reason)
+
+## Notes / decisions
+
+- Fixed a pre-existing break: `tests/api/applyRoute.test.ts` failed on main (`Request is not defined` under jsdom).
+  It now uses `@jest-environment node`, and `jest.setup.ts` guards its DOM shims with `typeof window !== 'undefined'`.
+- The route rewrites Docker-internal hosts inside the returned OperationOutcome as well as the message.
+- Non-OperationOutcome error bodies keep the previous behaviour (stringified JSON in `message`).
+- The step 2 "Applied" alert becomes a warning ("Applied with N issues") with a "View issues" button.
+- "Show in graph" is offered only for request-resource owners: their node ids are deterministic
+  (`getNodeIdFromResource`). Sub-plan action nodes use random ids, so selecting them waits on step 4.
+- The `ApplyForm` test's `helpers` mock now includes `QuestionnaireResponse`/`Questionnaire`; no earlier test covered a successful apply.
+- Context instead of node data: `Flow` rebuilds nodes in several places (expand/collapse, request-group flow), so
+  each node looks up its own issues at render time. `NarrativeDisplay` (step 5) can use the same context.
+- "Show in graph" no longer forces the narrative view. `FlowDisplay` switches to it once it finds the node,
+  so the issues panel stays open when the node isn't visible.

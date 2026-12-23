@@ -1,0 +1,83 @@
+{
+  "resourceType": "Bundle",
+  "id": "oo-mock-nested",
+  "type": "collection",
+  "entry": [
+    {
+      "resource": {
+        "resourceType": "RequestGroup",
+        "id": "oo-mock-parent",
+        "extension": [
+          {
+            "url": "http://hl7.org/fhir/StructureDefinition/cqf-messages",
+            "valueReference": { "reference": "#apply-outcome-oo-mock-parent" }
+          }
+        ],
+        "contained": [
+          {
+            "resourceType": "OperationOutcome",
+            "id": "apply-outcome-oo-mock-parent",
+            "issue": [
+              {
+                "severity": "error",
+                "code": "exception",
+                "diagnostics": "ERROR: ActivityDefinition http://example.org/fhir/ActivityDefinition/OrderLab could not be applied and threw exception java.lang.IllegalArgumentException: Unable to resolve code for kind ServiceRequest"
+              },
+              {
+                "severity": "error",
+                "code": "exception",
+                "diagnostics": "Unable to find resource for definition: http://example.org/fhir/ActivityDefinition/MissingActivity"
+              }
+            ]
+          }
+        ],
+        "instantiatesCanonical": [
+          "http://example.org/fhir/PlanDefinition/ParentPlan"
+        ],
+        "status": "draft",
+        "intent": "proposal",
+        "subject": { "reference": "Patient/example" },
+        "action": [
+          {
+            "title": "Child pathway",
+            "resource": { "reference": "RequestGroup/oo-mock-child" }
+          },
+          { "title": "Order lab" },
+          { "title": "Missing activity" }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "RequestGroup",
+        "id": "oo-mock-child",
+        "extension": [
+          {
+            "url": "http://hl7.org/fhir/StructureDefinition/cqf-messages",
+            "valueReference": { "reference": "#apply-outcome-oo-mock-child" }
+          }
+        ],
+        "contained": [
+          {
+            "resourceType": "OperationOutcome",
+            "id": "apply-outcome-oo-mock-child",
+            "issue": [
+              {
+                "severity": "error",
+                "code": "exception",
+                "diagnostics": "DynamicValue resolution for path action.priority encountered exception: Please use the priority path when setting indicator values when using FHIR R4 or higher for CDS Hooks evaluation"
+              }
+            ]
+          }
+        ],
+        "instantiatesCanonical": [
+          "http://example.org/fhir/PlanDefinition/ChildPlan"
+        ],
+        "status": "draft",
+        "intent": "proposal",
+        "subject": { "reference": "Patient/example" },
+        "action": [{ "title": "Child recommendation" }]
+      }
+    }
+  ]
+}

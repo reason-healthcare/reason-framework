@@ -1,0 +1,18 @@
+{
+  "resourceType": "Parameters",
+  "parameter": [
+    {
+      "name": "evaluation error",
+      "resource": {
+        "resourceType": "OperationOutcome",
+        "issue": [
+          {
+            "severity": "error",
+            "code": "exception",
+            "diagnostics": "Exception: Could not resolve identifier 'Is Eligible' in library 'ExampleLogic'."
+          }
+        ]
+      }
+    }
+  ]
+}

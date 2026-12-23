@@ -9,6 +9,8 @@ import {
 } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import ApplyForm from 'components/apply-form/ApplyForm'
+import serverError from '../fixtures/operation-outcome/06-http-500-operationoutcome.json'
+import planLevelBundle from '../fixtures/operation-outcome/01-r5apply-bundle-plan-level-oo.json'
 
 // Mock next/navigation and heavy child components to keep tests fast
 jest.mock('components/apply-form/QuestionnaireRenderer', () => ({
@@ -20,6 +22,13 @@ jest.mock('helpers', () => ({
   is: {
     Bundle: jest.fn((v: any) => v?.resourceType === 'Bundle'),
     Parameters: jest.fn((v: any) => v?.resourceType === 'Parameters'),
+    OperationOutcome: jest.fn(
+      (v: any) => v?.resourceType === 'OperationOutcome'
+    ),
+    QuestionnaireResponse: jest.fn(
+      (v: any) => v?.resourceType === 'QuestionnaireResponse'
+    ),
+    Questionnaire: jest.fn((v: any) => v?.resourceType === 'Questionnaire'),
     PlanDefinition: jest.fn(() => false),
     ActivityDefinition: jest.fn(() => false),
   },
@@ -322,6 +331,112 @@ describe('Package bundle recent selection integration', () => {
       global.fetch = originalFetch
       useMessageSpy.mockRestore()
       consoleErrorSpy.mockRestore()
+    }
+  })
+
+  it('shows a persistent alert listing OperationOutcome issues from a failed apply', async () => {
+    const originalFetch = global.fetch
+    const messageErrorSpy = jest.fn()
+    const useMessageSpy = jest
+      .spyOn(message, 'useMessage')
+      .mockReturnValue([
+        { error: messageErrorSpy },
+        <div key="message-holder" />,
+      ] as unknown as ReturnType<typeof message.useMessage>)
+    const consoleErrorSpy = jest
+      .spyOn(console, 'error')
+      .mockImplementation(jest.fn())
+    const outcome = {
+      ...serverError,
+      issue: [
+        ...serverError.issue,
+        { severity: 'error', code: 'exception', diagnostics: 'Second problem' },
+      ],
+    }
+    global.fetch = jest.fn().mockResolvedValueOnce({
+      ok: false,
+      status: 500,
+      json: async () => ({
+        message: 'Error running $apply: long combined message',
+        outcome,
+      }),
+    }) as typeof fetch
+
+    try {
+      renderForm()
+
+      await userEvent.click(
+        screen.getByRole('button', {
+          name: /select eve pack \[bundle\/test123\]/i,
+        })
+      )
+      await userEvent.click(screen.getByRole('button', { name: /^apply$/i }))
+
+      await waitFor(() => {
+        expect(messageErrorSpy).toHaveBeenCalledWith(
+          `$apply failed: ${serverError.issue[0].diagnostics} (+1 more)`
+        )
+      })
+
+      const alert = screen.getByRole('alert')
+      expect(within(alert).getByText('$apply failed')).toBeInTheDocument()
+      expect(
+        within(alert).getByText(serverError.issue[0].diagnostics)
+      ).toBeInTheDocument()
+      expect(within(alert).getByText('Second problem')).toBeInTheDocument()
+
+      await userEvent.click(
+        within(alert).getByRole('button', { name: /close/i })
+      )
+      await waitFor(() => {
+        expect(screen.queryByText('Second problem')).not.toBeInTheDocument()
+      })
+    } finally {
+      global.fetch = originalFetch
+      useMessageSpy.mockRestore()
+      consoleErrorSpy.mockRestore()
+    }
+  })
+
+  it('warns when a successful apply reports OperationOutcome issues', async () => {
+    const originalFetch = global.fetch
+    const messageWarningSpy = jest.fn()
+    const useMessageSpy = jest
+      .spyOn(message, 'useMessage')
+      .mockReturnValue([
+        { error: jest.fn(), warning: messageWarningSpy },
+        <div key="message-holder" />,
+      ] as unknown as ReturnType<typeof message.useMessage>)
+    global.fetch = jest.fn().mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => planLevelBundle,
+    }) as typeof fetch
+    const setSidePanelView = jest.fn()
+
+    try {
+      renderForm({ setSidePanelView })
+
+      await userEvent.click(
+        screen.getByRole('button', {
+          name: /select eve pack \[bundle\/test123\]/i,
+        })
+      )
+      await userEvent.click(screen.getByRole('button', { name: /^apply$/i }))
+
+      await waitFor(() => {
+        expect(messageWarningSpy).toHaveBeenCalledWith('Applied with 2 issues')
+      })
+      expect(
+        await screen.findByText('Applied with 2 issues')
+      ).toBeInTheDocument()
+      expect(screen.queryByText('Applied!')).not.toBeInTheDocument()
+
+      await userEvent.click(screen.getByRole('button', { name: 'View issues' }))
+      expect(setSidePanelView).toHaveBeenCalledWith('issues')
+    } finally {
+      global.fetch = originalFetch
+      useMessageSpy.mockRestore()
     }
   })
 })

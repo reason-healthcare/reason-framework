@@ -1,0 +1,30 @@
+{
+  "resourceType": "Parameters",
+  "parameter": [
+    {
+      "name": "return",
+      "resource": {
+        "resourceType": "Questionnaire",
+        "id": "oo-mock-assembled",
+        "url": "http://example.org/fhir/Questionnaire/oo-mock-assembled",
+        "status": "active",
+        "item": [
+          { "linkId": "smoker", "text": "Current smoker?", "type": "boolean" }
+        ]
+      }
+    },
+    {
+      "name": "outcome",
+      "resource": {
+        "resourceType": "OperationOutcome",
+        "issue": [
+          {
+            "severity": "information",
+            "code": "informational",
+            "diagnostics": "Sub-questionnaire http://example.org/fhir/Questionnaire/oo-mock-labs could not be resolved; subQuestionnaire item retained unexpanded."
+          }
+        ]
+      }
+    }
+  ]
+}

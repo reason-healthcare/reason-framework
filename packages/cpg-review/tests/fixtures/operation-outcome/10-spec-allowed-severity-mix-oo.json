@@ -1,0 +1,29 @@
+{
+  "resourceType": "OperationOutcome",
+  "id": "oo-mock-severity-mix",
+  "issue": [
+    {
+      "severity": "fatal",
+      "code": "exception",
+      "diagnostics": "Terminology server unreachable; ValueSet expansion aborted."
+    },
+    {
+      "severity": "error",
+      "code": "invalid",
+      "details": { "text": "Expression returned an unexpected type" },
+      "diagnostics": "Expected CodeableConcept, got String",
+      "expression": ["RequestGroup.action[0].description"]
+    },
+    {
+      "severity": "warning",
+      "code": "not-found",
+      "details": { "text": "No observations found for 'Most Recent A1c'" },
+      "expression": ["QuestionnaireResponse.item[1]"]
+    },
+    {
+      "severity": "information",
+      "code": "informational",
+      "diagnostics": "Applicability condition 'Is Eligible' evaluated to null; action included by default."
+    }
+  ]
+}
