@@ -77,8 +77,19 @@ Run: `npm test --workspace @reason-framework/cpg-review -- --no-coverage` (from 
 
 ## Deferred
 
-- Matching "Condition expression '…'" diagnostics to applicability nodes (heuristic, relies on message wording)
-- Per-item questionnaire markers (same reason)
+- Per-item questionnaire markers (relies on message wording)
+- Node markers by impact rather than by owner (decided 2026-12-30: keep owner-based markers for now,
+  for simplicity). Known limits of the current design: issues on the top-level RequestGroup (most
+  condition and definition failures) never mark a node, and condition nodes never get a marker.
+  Options considered:
+  - Mark the node a message names, matched on clinical-reasoning's formats (`Condition expression 'X'
+encountered exception`, `ERROR: <type> <url> could not be applied`, `DynamicValue resolution for
+path P…`; the "could not be applied" URL is the server URL with `_history`, not the canonical), and fall back to the start node or the nested plan's action when nothing matches.
+  - Mark every node below it too, or show a "Not evaluated" state on children of failed conditions
+    and definitions. DynamicValue failures don't affect children.
+  - Collapsed nodes would need to show issues hidden inside them.
+- HAPI 9.0.0 keeps an action whose condition threw and marks it with `cpg-action-condition-result`
+  (`data-absent-reason = asked-unknown`). The graph shows it as recommended.
 
 ## Notes / decisions
 
