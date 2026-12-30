@@ -18,6 +18,18 @@ Engines (cqframework/clinical-reasoning → HAPI / cqf-ruler) report problems tw
 clinical-reasoning issues are always `severity: error`, `code: exception`, free-text `diagnostics`,
 with no `expression`/`location`. So the UI maps issues to the **owning resource**, not to individual actions.
 
+The Reason engine (`packages/cds-service`, `POST /PlanDefinition/$apply`) never returns an
+OperationOutcome (checked 2026-12-30, plain HAPI as the content/data store):
+
+- Success is a plain Bundle (not wrapped in Parameters), HTTP 200, with no `cqf-messages`.
+- Thrown errors are HTTP 500 with Fastify's `{ statusCode, error, message }`. A CQL runtime error
+  anywhere in the library reports "Cannot convert undefined or null to object"; a FHIRPath syntax
+  error reports the parser message.
+- Some failures are silent 200s: an unknown CQL identifier or a missing Library drops the action,
+  and an unappliable or missing definition returns the action without a `resource`.
+- Its JS CQL engine does not throw on CQL `Message(…, 'Error', …)`, so HAPI error content can't
+  reproduce errors there. Libraries need `application/elm+json` content.
+
 Scope: OperationOutcome only (no SDC `issues`/`outcome` parameters, `Library/$evaluate`,
 batch `entry.response.outcome`, GuidanceResponse, `Bundle.issues`).
 
@@ -99,13 +111,16 @@ path P…`; the "could not be applied" URL is the server URL with `_history`, no
   - Collapsed nodes would need to show issues hidden inside them.
 - HAPI 9.0.0 keeps an action whose condition threw and marks it with `cpg-action-condition-result`
   (`data-absent-reason = asked-unknown`). The graph shows it as recommended.
+- Reason engine: silent failures (dropped actions, hidden CQL errors) can only be surfaced once the
+  engine reports them, e.g. as OperationOutcomes. That is engine work in `cds-service`/`cpg-execution`.
 
 ## Notes / decisions
 
 - Fixed a pre-existing break: `tests/api/applyRoute.test.ts` failed on main (`Request is not defined` under jsdom).
   It now uses `@jest-environment node`, and `jest.setup.ts` guards its DOM shims with `typeof window !== 'undefined'`.
 - The route rewrites Docker-internal hosts inside the returned OperationOutcome as well as the message.
-- Non-OperationOutcome error bodies keep the previous behaviour (stringified JSON in `message`).
+- Non-OperationOutcome error bodies with a string `message` (the Reason engine's Fastify errors) show
+  that message. Other bodies keep the previous behaviour (stringified JSON in `message`).
 - The step 2 "Applied" alert becomes a warning ("Applied with N issues") with a "View issues" button.
 - "Show in graph" is offered only for request-resource owners: their node ids are deterministic
   (`getNodeIdFromResource`). Sub-plan action nodes use random ids, so selecting them waits on step 4.

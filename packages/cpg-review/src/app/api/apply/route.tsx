@@ -10,6 +10,15 @@ import {
   isOperationOutcome,
 } from 'utils/operationOutcomeMessage'
 
+const getErrorBodyMessage = (json: unknown) =>
+  json != null &&
+  typeof json === 'object' &&
+  'message' in json &&
+  typeof json.message === 'string' &&
+  json.message.length > 0
+    ? json.message
+    : undefined
+
 const getQuestionnaireCanonical = (questionnaire: fhir4.Questionnaire) => {
   if (questionnaire.url != null) {
     return questionnaire.url
@@ -183,8 +192,11 @@ export async function POST(req: NextRequest) {
           { status: response.status }
         )
       }
+      // Engines without OperationOutcome errors (e.g. the Reason engine's
+      // `{ statusCode, error, message }`) still carry a readable message
+      const detail = getErrorBodyMessage(json) ?? JSON.stringify(json)
       const message = toUserFacingEndpointText(
-        `Error running $apply: ${JSON.stringify(json)}`
+        `Error running $apply: ${detail}`
       )
       console.error(message)
       return NextResponse.json({ message }, { status: response.status })
