@@ -2,9 +2,18 @@ import React from 'react'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import NarrativeDisplay from 'components/narrative-display/NarrativeDisplay'
-import { OperationOutcomesContext } from 'components/OperationOutcomesContext'
-import { collectOperationOutcomes } from 'utils/operationOutcome'
-import { findResource, planLevel, request } from '../fixtures/operation-outcome'
+import {
+  findResource,
+  nested,
+  planLevel,
+  request,
+} from '../fixtures/operation-outcome'
+
+// The graph passes RequestGroup actions as node content; NodeContent's type doesn't list them
+const childPathway = {
+  title: 'Child pathway',
+  resource: { reference: 'RequestGroup/ChildPlan' },
+} as fhir4.RequestGroupAction as unknown as fhir4.PlanDefinitionAction
 
 const mockUseBuildForm = jest.fn((_params: unknown) => false)
 
@@ -184,24 +193,20 @@ describe('NarrativeDisplay questionnaire rendering', () => {
 })
 
 describe('NarrativeDisplay OperationOutcome issues', () => {
-  const renderWithOutcomes = (
+  // Issues are read from the resource being shown, not from the apply result
+  const renderNarrative = (
     narrativeContent: React.ComponentProps<
       typeof NarrativeDisplay
-    >['narrativeContent'],
-    bundle: fhir4.Bundle
+    >['narrativeContent']
   ) =>
     render(
-      <OperationOutcomesContext.Provider
-        value={collectOperationOutcomes(bundle)}
-      >
-        <MemoryRouter>
-          <NarrativeDisplay
-            resolver={undefined}
-            setSelectedNode={jest.fn()}
-            narrativeContent={narrativeContent}
-          />
-        </MemoryRouter>
-      </OperationOutcomesContext.Provider>
+      <MemoryRouter>
+        <NarrativeDisplay
+          resolver={undefined}
+          setSelectedNode={jest.fn()}
+          narrativeContent={narrativeContent}
+        />
+      </MemoryRouter>
     )
 
   it('shows issues owned by the selected request resource', () => {
@@ -210,28 +215,51 @@ describe('NarrativeDisplay OperationOutcome issues', () => {
       'ServiceRequest',
       'Referral'
     )
-    renderWithOutcomes({ resource: referral }, request)
+    renderNarrative({ resource: referral })
 
     const alert = screen.getByRole('alert')
     expect(alert).toHaveTextContent('1 issue reported for this resource')
     expect(alert).toHaveTextContent(/Referral reason could not be determined/)
   })
 
-  it('shows plan-level issues for an action, labelled as not action-specific', () => {
-    const requestGroup = findResource<fhir4.RequestGroup>(
-      planLevel,
+  it("does not show its plan's issues for an action (Child recommendation in ChildPlan)", () => {
+    const childPlan = findResource<fhir4.RequestGroup>(
+      nested,
       'RequestGroup',
-      'ExamplePlan'
+      'ChildPlan'
     )
-    renderWithOutcomes(
-      { resource: { title: 'Counsel patient' }, partOf: requestGroup },
-      planLevel
+    renderNarrative({
+      resource: { title: 'Child recommendation' },
+      partOf: childPlan,
+    })
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('shows the issues contained in a RequestGroup', () => {
+    const parentPlan = findResource<fhir4.RequestGroup>(
+      nested,
+      'RequestGroup',
+      'ParentPlan'
     )
+    renderNarrative({ resource: parentPlan })
 
     const alert = screen.getByRole('alert')
-    expect(alert).toHaveTextContent('Plan: ExamplePlan reported 2 issues')
-    expect(alert).toHaveTextContent(/may or may not affect this action/)
-    expect(alert).toHaveTextContent(/Recommendation text failed/)
+    expect(alert).toHaveTextContent('2 issues reported for this resource')
+    expect(alert).toHaveTextContent(/could not be applied/)
+    expect(alert).toHaveTextContent(/Unable to find resource for definition/)
+  })
+
+  it("does not show its plan's or nested plan's issues for an action (Child pathway in ParentPlan)", () => {
+    renderNarrative({
+      resource: childPathway,
+      partOf: findResource<fhir4.RequestGroup>(
+        nested,
+        'RequestGroup',
+        'ParentPlan'
+      ),
+    })
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
   it('shows no issues alert when the resource has none', () => {
@@ -241,7 +269,7 @@ describe('NarrativeDisplay OperationOutcome issues', () => {
       'ServiceRequest',
       'OrderScreening'
     )
-    renderWithOutcomes({ resource: screening }, planLevel)
+    renderNarrative({ resource: screening })
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 })

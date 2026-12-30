@@ -20,12 +20,7 @@ import ReadOnlyQuestionnaireRenderer from './ReadOnlyQuestionnaireRenderer'
 import ResourceIssuesAlert, {
   issueCountText,
 } from 'components/ResourceIssuesAlert'
-import { useOperationOutcomes } from 'components/OperationOutcomesContext'
-import {
-  describeOutcomeOwner,
-  getIssuesForNodeResource,
-  getIssuesForOwner,
-} from 'utils/operationOutcome'
+import { getIssuesInResource } from 'utils/operationOutcome'
 import { NodeContent } from '@/types/NodeProps'
 import '@/styles/narrativeDisplay.css'
 
@@ -69,7 +64,6 @@ const NarrativeDisplay = ({
   const [contentFormat, setContentFormat] = useState<'text' | 'json'>('text')
 
   const navigate = useNavigate()
-  const operationOutcomes = useOperationOutcomes()
   const path = useLocation().pathname
   useEffect(() => {
     setResource(undefined)
@@ -141,12 +135,8 @@ const NarrativeDisplay = ({
         <CodeBlock code={JSON.stringify(resource, null, 1)} />
       )
 
-    const ownIssues = getIssuesForNodeResource(resource, operationOutcomes)
-    const partOf = narrativeContent?.partOf
-    const partOfIssues =
-      partOf != null && is.RequestGroup(partOf) && !is.RequestResource(resource)
-        ? getIssuesForOwner(partOf, operationOutcomes)
-        : []
+    // Only issues in the resource's own JSON: an action shows none, even if its plan has some
+    const ownIssues = getIssuesInResource(resource)
 
     return (
       <div className="narrative-container-outer">
@@ -163,16 +153,6 @@ const NarrativeDisplay = ({
               ownIssues.length
             )} reported for this resource`}
           />
-          {partOf != null && (
-            <ResourceIssuesAlert
-              className="narrative-issues-alert"
-              issues={partOfIssues}
-              title={`${
-                describeOutcomeOwner(partOf).label
-              } reported ${issueCountText(partOfIssues.length)}`}
-              note="These were reported for the whole plan and may or may not affect this action."
-            />
-          )}
           {partOfIdentifier != null && (
             <SingleDisplayItem
               heading="Part Of"

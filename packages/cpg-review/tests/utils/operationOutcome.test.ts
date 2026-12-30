@@ -3,7 +3,7 @@ import {
   collectOperationOutcomes,
   describeOutcomeOwner,
   formatOperationOutcomeMessage,
-  getIssuesForNodeResource,
+  getIssuesInResource,
   highestSeverity,
   summarizeOperationOutcomes,
 } from 'utils/operationOutcome'
@@ -215,52 +215,44 @@ describe('describeOutcomeOwner', () => {
   })
 })
 
-describe('getIssuesForNodeResource', () => {
-  it('returns issues owned by a request resource node', () => {
-    const outcomes = collectOperationOutcomes(request)
-    const serviceRequest = findResource<fhir4.ServiceRequest>(
+describe('getIssuesInResource', () => {
+  it('returns the issues contained in a request resource', () => {
+    const referral = findResource<fhir4.ServiceRequest>(
       request,
       'ServiceRequest',
       'Referral'
     )
-    expect(getIssuesForNodeResource(serviceRequest, outcomes)).toEqual(
-      outcomes[0].outcome.issue
+    expect(getIssuesInResource(referral)).toEqual(
+      collectOperationOutcomes(request)[0].outcome.issue
     )
   })
 
-  it("returns a nested RequestGroup's issues for the action that references it", () => {
-    const outcomes = collectOperationOutcomes(nested)
-    const action: fhir4.RequestGroupAction = {
-      title: 'Child pathway',
-      resource: { reference: 'RequestGroup/ChildPlan' },
-    }
-    expect(getIssuesForNodeResource(action, outcomes)).toEqual(
-      outcomes[1].outcome.issue
+  it('returns the issues contained in a RequestGroup', () => {
+    const parentPlan = findResource<fhir4.RequestGroup>(
+      nested,
+      'RequestGroup',
+      'ParentPlan'
     )
+    expect(getIssuesInResource(parentPlan)).toHaveLength(2)
   })
 
-  it("does not attribute a request resource's issues to the action that references it", () => {
-    const outcomes = collectOperationOutcomes(request)
-    const action: fhir4.RequestGroupAction = {
-      title: 'Send referral',
-      resource: { reference: 'ServiceRequest/Referral' },
-    }
-    expect(getIssuesForNodeResource(action, outcomes)).toEqual([])
-  })
-
-  it('returns no issues for definitions or when there are no outcomes', () => {
-    const outcomes = collectOperationOutcomes(nested)
+  it('returns no issues for an action, even one that references a nested RequestGroup', () => {
     expect(
-      getIssuesForNodeResource({ title: 'Plan action' }, outcomes)
+      getIssuesInResource({
+        title: 'Child pathway',
+        resource: { reference: 'RequestGroup/ChildPlan' },
+      })
     ).toEqual([])
+  })
+
+  it('returns no issues for a resource without contained OperationOutcomes', () => {
     expect(
-      getIssuesForNodeResource(
+      getIssuesInResource(
         findResource<fhir4.ServiceRequest>(
-          request,
+          planLevel,
           'ServiceRequest',
-          'Referral'
-        ),
-        []
+          'OrderScreening'
+        )
       )
     ).toEqual([])
   })

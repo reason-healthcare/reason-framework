@@ -55,15 +55,18 @@ Run: `npm test --workspace @reason-framework/cpg-review -- --no-coverage` (from 
 
 ### 4. Graph node markers
 
-- [x] Provide outcomes to nodes. Done with `OperationOutcomesContext` (set in `ContentSection`) plus
-      `getIssuesForNodeResource` instead of threading `issues` through `Flow.tsx` node data
-- [x] Warning icon + tooltip on end nodes / sub-plan action nodes that own outcomes (`NodeIssueMarker`)
+- [x] Nodes read issues from the OperationOutcomes contained in their own resource (`getIssuesInResource`)
+- [x] Warning icon + tooltip on nodes whose resource holds outcomes (`NodeIssueMarker`). Actions hold
+      none, so an action pointing to a nested plan has no marker; that plan's issues show when you open
+      its RequestGroup, and in the Issues panel
 - [x] Top-level RequestGroup issues appear only in the header badge
 
 ### 5. Narrative panel
 
-- [x] `Alert` at the top of `NarrativeDisplay` when the selected resource (or its `partOf` RequestGroup) has outcomes (`ResourceIssuesAlert`)
-  - plan-level issues on an action are labelled "may or may not affect this action" because they carry no location
+- [x] `Alert` at the top of `NarrativeDisplay` when the resource being shown contains outcomes (`ResourceIssuesAlert`)
+  - read only from that resource's JSON, like every other field. An action shows none, even if its
+    plan has some; the issues show when you open the RequestGroup, request or QuestionnaireResponse
+    that holds them
 
 ### 6. Questionnaire step
 
@@ -107,7 +110,7 @@ path P…`; the "could not be applied" URL is the server URL with `_history`, no
 - "Show in graph" is offered only for request-resource owners: their node ids are deterministic
   (`getNodeIdFromResource`). Sub-plan action nodes use random ids, so selecting them waits on step 4.
 - The `ApplyForm` test's `helpers` mock now includes `QuestionnaireResponse`/`Questionnaire`; no earlier test covered a successful apply.
-- Context instead of node data: `Flow` rebuilds nodes in several places (expand/collapse, request-group flow), so
-  each node looks up its own issues at render time. `NarrativeDisplay` (step 5) can use the same context.
+- Issues are read from the resource being shown (graph node, narrative, questionnaire), like any other field.
+  Only the header badge, Issues panel and "Applied with N issues" use every outcome in the apply result.
 - "Show in graph" no longer forces the narrative view. `FlowDisplay` switches to it once it finds the node,
   so the issues panel stays open when the node isn't visible.

@@ -6,8 +6,7 @@ import { Tooltip } from 'antd'
 import { InfoCircleFilled } from '@ant-design/icons'
 import TargetHandle from './TargetHandle'
 import NodeIssueMarker from './NodeIssueMarker'
-import { useOperationOutcomes } from 'components/OperationOutcomesContext'
-import { getIssuesForNodeResource } from 'utils/operationOutcome'
+import { getIssuesInResource } from 'utils/operationOutcome'
 import '@/styles/issueList.css'
 
 const ContentNode = ({ data: nodeProps, id }: NodeProps) => {
@@ -22,7 +21,7 @@ const ContentNode = ({ data: nodeProps, id }: NodeProps) => {
     inactive,
   } = nodeProps
   const { resource } = nodeContent
-  const issues = getIssuesForNodeResource(resource, useOperationOutcomes())
+  const issues = getIssuesInResource(resource)
 
   let selectionDetail
   if (
