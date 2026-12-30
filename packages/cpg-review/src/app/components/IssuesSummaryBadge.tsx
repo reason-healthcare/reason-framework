@@ -1,5 +1,6 @@
 import {
   CollectedOperationOutcome,
+  issueCountText,
   summarizeOperationOutcomes,
 } from 'utils/operationOutcome'
 import { SEVERITY_DISPLAY } from './IssueList'
@@ -17,7 +18,7 @@ const IssuesSummaryBadge = ({ outcomes, onClick }: IssuesSummaryBadgeProps) => {
     return null
   }
   const { label, icon } = SEVERITY_DISPLAY[severity]
-  const countText = `${issueCount} ${issueCount === 1 ? 'issue' : 'issues'}`
+  const countText = issueCountText(issueCount)
 
   return (
     <button

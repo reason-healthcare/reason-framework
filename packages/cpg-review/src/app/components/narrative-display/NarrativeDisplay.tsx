@@ -17,10 +17,8 @@ import CodeBlock from './CodeBlock'
 import BackButton from '../BackButton'
 import SingleDisplayItem from './SingleDisplayItem'
 import ReadOnlyQuestionnaireRenderer from './ReadOnlyQuestionnaireRenderer'
-import ResourceIssuesAlert, {
-  issueCountText,
-} from 'components/ResourceIssuesAlert'
-import { getIssuesInResource } from 'utils/operationOutcome'
+import ResourceIssuesAlert from 'components/ResourceIssuesAlert'
+import { getIssuesInResource, issueCountText } from 'utils/operationOutcome'
 import { NodeContent } from '@/types/NodeProps'
 import '@/styles/narrativeDisplay.css'
 

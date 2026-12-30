@@ -43,7 +43,4 @@ const ResourceIssuesAlert = ({
   )
 }
 
-export const issueCountText = (count: number) =>
-  `${count} ${count === 1 ? 'issue' : 'issues'}`
-
 export default ResourceIssuesAlert
