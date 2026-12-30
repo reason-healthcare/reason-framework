@@ -7,9 +7,22 @@ jest.mock('helpers', () => {
 })
 
 import { POST } from '../../src/app/api/apply/route'
-import { serverError } from '../fixtures/operation-outcome'
+import {
+  reasonCqlRuntimeError,
+  reasonFhirPathSyntaxError,
+  serverError,
+} from '../fixtures/operation-outcome'
 
 const originalDockerHost = process.env.CPG_REVIEW_DOCKER_HOST_INTERNAL
+
+// Assigning undefined to process.env stores the string "undefined", so delete instead
+const restoreDockerHost = () => {
+  if (originalDockerHost == null) {
+    delete process.env.CPG_REVIEW_DOCKER_HOST_INTERNAL
+  } else {
+    process.env.CPG_REVIEW_DOCKER_HOST_INTERNAL = originalDockerHost
+  }
+}
 
 const makeRequest = (overrides = {}) =>
   ({
@@ -37,7 +50,7 @@ describe('apply route endpoint translation', () => {
   })
 
   afterEach(() => {
-    process.env.CPG_REVIEW_DOCKER_HOST_INTERNAL = originalDockerHost
+    restoreDockerHost()
     jest.restoreAllMocks()
   })
 
@@ -98,6 +111,7 @@ describe('apply route OperationOutcome error bodies', () => {
   })
 
   afterEach(() => {
+    restoreDockerHost()
     jest.restoreAllMocks()
   })
 
@@ -146,6 +160,30 @@ describe('apply route OperationOutcome error bodies', () => {
     expect(json.outcome.issue[0].diagnostics).toBe(
       'Unable to resolve http://localhost:8080/fhir'
     )
-    process.env.CPG_REVIEW_DOCKER_HOST_INTERNAL = originalDockerHost
+  })
+})
+
+describe('apply route Reason engine error bodies', () => {
+  beforeEach(() => {
+    global.fetch = jest.fn()
+  })
+
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
+  it.each([
+    ['a CQL runtime error', reasonCqlRuntimeError],
+    ['a FHIRPath syntax error', reasonFhirPathSyntaxError],
+  ])('returns the engine message for %s', async (_, body) => {
+    ;(global.fetch as jest.Mock).mockResolvedValue(
+      new Response(JSON.stringify(body), { status: 500 })
+    )
+
+    const response = await POST(makeRequest())
+    const json = await response.json()
+
+    expect(response.status).toBe(500)
+    expect(json).toEqual({ message: `Error running $apply: ${body.message}` })
   })
 })

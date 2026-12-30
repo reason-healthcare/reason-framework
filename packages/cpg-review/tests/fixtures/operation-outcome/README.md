@@ -14,6 +14,14 @@ expressions throw. Tests load the fixtures through `index.ts`.
 | `06-http-500-operationoutcome.json`         | `$r5.apply`               | HTTP 500 body: two ActivityDefinitions share a canonical.                                                                                                                                                  |
 | `10-spec-allowed-severity-mix-oo.json`      | none (hand-written)       | **Not engine output.** Every severity plus `details`/`expression`, for rendering tests only. clinical-reasoning only emits `severity: error`, `code: exception`.                                           |
 
+Reason engine responses (`packages/cds-service` `POST /PlanDefinition/$apply`, content and data from
+a plain HAPI store) are not OperationOutcomes: errors use Fastify's `{ statusCode, error, message }`.
+
+| File                                        | What it shows                                                                     |
+| ------------------------------------------- | --------------------------------------------------------------------------------- |
+| `20-reason-http-500-cql-runtime-error.json` | HTTP 500 body: a CQL define threw at runtime (`singleton from { 'a', 'b' }`).     |
+| `21-reason-http-500-fhirpath-syntax.json`   | HTTP 500 body: an action condition with invalid FHIRPath (`Patient.name.where(`). |
+
 ## What real responses look like
 
 - `$r5.apply` returns `Parameters` with the Bundle in `parameter[name=return]`.

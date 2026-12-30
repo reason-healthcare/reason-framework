@@ -10,6 +10,8 @@ import questionnaireResponseJson from './05-populate-questionnaireresponse-oo.js
 import serverErrorJson from './06-http-500-operationoutcome.json'
 import severityMixJson from './10-spec-allowed-severity-mix-oo.json'
 import intakeQuestionnaireJson from './05-populate-questionnaire.json'
+import reasonCqlRuntimeErrorJson from './20-reason-http-500-cql-runtime-error.json'
+import reasonFhirPathSyntaxErrorJson from './21-reason-http-500-fhirpath-syntax.json'
 
 const returned = (parameters: fhir4.Parameters) =>
   parameters.parameter?.find((p) => p.name === 'return')
@@ -39,6 +41,13 @@ export const serverError = serverErrorJson as fhir4.OperationOutcome
  * rendering tests. clinical-reasoning only emits severity "error".
  */
 export const severityMix = severityMixJson as fhir4.OperationOutcome
+
+/**
+ * Reason engine (cds-service) HTTP 500 bodies: Fastify's default error shape,
+ * not an OperationOutcome
+ */
+export const reasonCqlRuntimeError = reasonCqlRuntimeErrorJson
+export const reasonFhirPathSyntaxError = reasonFhirPathSyntaxErrorJson
 
 export const findResource = <T extends fhir4.FhirResource>(
   bundle: fhir4.Bundle,

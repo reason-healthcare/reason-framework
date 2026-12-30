@@ -1,0 +1,5 @@
+{
+  "statusCode": 500,
+  "error": "Internal Server Error",
+  "message": "line: 1; column: 19; message: mismatched input '<EOF>' expecting {'+', '-', 'is', 'as', 'in', 'contains', '(', ')', '{', 'true', 'false', '%', '$this', '$index', '$total', DATETIME, TIME, IDENTIFIER, DELIMITEDIDENTIFIER, STRING, NUMBER}"
+}
