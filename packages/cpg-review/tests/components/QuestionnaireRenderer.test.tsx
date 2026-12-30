@@ -1,7 +1,10 @@
 import React from 'react'
 import { render, screen } from '@testing-library/react'
 import QuestionnaireRenderer from 'components/apply-form/QuestionnaireRenderer'
-import requestAndQr from '../fixtures/operation-outcome/03-r5apply-bundle-request-and-qr-oo.json'
+import {
+  intakeQuestionnaire,
+  questionnaireResponse,
+} from '../fixtures/operation-outcome'
 
 jest.mock('@aehrc/smart-forms-renderer', () => ({
   __esModule: true,
@@ -21,9 +24,9 @@ jest.mock('@tanstack/react-query', () => ({
   ),
 }))
 
-const questionnaire = requestAndQr.entry[3].resource as fhir4.Questionnaire
-const responseWithIssues = requestAndQr.entry[4]
-  .resource as fhir4.QuestionnaireResponse
+const questionnaire = intakeQuestionnaire
+// From Questionnaire/$populate, with a contained populate OperationOutcome
+const responseWithIssues = questionnaireResponse
 
 const renderQuestionnaire = (response: fhir4.QuestionnaireResponse) =>
   render(

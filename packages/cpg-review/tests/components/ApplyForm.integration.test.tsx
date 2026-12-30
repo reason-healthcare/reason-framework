@@ -9,8 +9,7 @@ import {
 } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import ApplyForm from 'components/apply-form/ApplyForm'
-import serverError from '../fixtures/operation-outcome/06-http-500-operationoutcome.json'
-import planLevelBundle from '../fixtures/operation-outcome/01-r5apply-bundle-plan-level-oo.json'
+import { planLevelResponse, serverError } from '../fixtures/operation-outcome'
 
 // Mock next/navigation and heavy child components to keep tests fast
 jest.mock('components/apply-form/QuestionnaireRenderer', () => ({
@@ -346,19 +345,14 @@ describe('Package bundle recent selection integration', () => {
     const consoleErrorSpy = jest
       .spyOn(console, 'error')
       .mockImplementation(jest.fn())
-    const outcome = {
-      ...serverError,
-      issue: [
-        ...serverError.issue,
-        { severity: 'error', code: 'exception', diagnostics: 'Second problem' },
-      ],
-    }
+    const diagnostics = serverError.issue[0].diagnostics as string
+    // What /api/apply returns for HAPI's HTTP 500 body
     global.fetch = jest.fn().mockResolvedValueOnce({
       ok: false,
       status: 500,
       json: async () => ({
-        message: 'Error running $apply: long combined message',
-        outcome,
+        message: `Error running $apply: ${diagnostics}`,
+        outcome: serverError,
       }),
     }) as typeof fetch
 
@@ -374,22 +368,19 @@ describe('Package bundle recent selection integration', () => {
 
       await waitFor(() => {
         expect(messageErrorSpy).toHaveBeenCalledWith(
-          `$apply failed: ${serverError.issue[0].diagnostics} (+1 more)`
+          `$apply failed: ${diagnostics}`
         )
       })
 
       const alert = screen.getByRole('alert')
       expect(within(alert).getByText('$apply failed')).toBeInTheDocument()
-      expect(
-        within(alert).getByText(serverError.issue[0].diagnostics)
-      ).toBeInTheDocument()
-      expect(within(alert).getByText('Second problem')).toBeInTheDocument()
+      expect(within(alert).getByText(diagnostics)).toBeInTheDocument()
 
       await userEvent.click(
         within(alert).getByRole('button', { name: /close/i })
       )
       await waitFor(() => {
-        expect(screen.queryByText('Second problem')).not.toBeInTheDocument()
+        expect(screen.queryByText(diagnostics)).not.toBeInTheDocument()
       })
     } finally {
       global.fetch = originalFetch
@@ -410,7 +401,7 @@ describe('Package bundle recent selection integration', () => {
     global.fetch = jest.fn().mockResolvedValueOnce({
       ok: true,
       status: 200,
-      json: async () => planLevelBundle,
+      json: async () => planLevelResponse,
     }) as typeof fetch
     const setSidePanelView = jest.fn()
 

@@ -1,0 +1,35 @@
+{
+  "resourceType": "Questionnaire",
+  "id": "IntakeQuestionnaire",
+  "url": "http://example.org/fhir/Questionnaire/IntakeQuestionnaire",
+  "name": "IntakeQuestionnaire",
+  "title": "Intake",
+  "status": "active",
+  "extension": [
+    {
+      "url": "http://hl7.org/fhir/StructureDefinition/cqf-library",
+      "valueCanonical": "http://example.org/fhir/Library/OOLogic"
+    }
+  ],
+  "item": [
+    {
+      "linkId": "last-a1c",
+      "text": "Most recent A1c",
+      "type": "decimal",
+      "extension": [
+        {
+          "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+          "valueExpression": {
+            "language": "text/cql-identifier",
+            "expression": "Most Recent A1c"
+          }
+        }
+      ]
+    },
+    {
+      "linkId": "notes",
+      "text": "Notes",
+      "type": "string"
+    }
+  ]
+}

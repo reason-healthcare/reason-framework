@@ -7,7 +7,7 @@ jest.mock('helpers', () => {
 })
 
 import { POST } from '../../src/app/api/apply/route'
-import serverError from '../fixtures/operation-outcome/06-http-500-operationoutcome.json'
+import { serverError } from '../fixtures/operation-outcome'
 
 const originalDockerHost = process.env.CPG_REVIEW_DOCKER_HOST_INTERNAL
 
