@@ -69,6 +69,12 @@ Run: `npm test --workspace @reason-framework/cpg-review -- --no-coverage` (from 
 
 - [x] `Alert` above the questionnaire when the QuestionnaireResponse has a populate outcome ("Some answers couldn't be prefilled")
 
+### 7. Graph: show the ActivityDefinition when apply created nothing
+
+- [x] An action returned without a request (its definition couldn't be applied, as in fixture 02's
+      "Order lab") shows the ActivityDefinition the plan expected, inactive, the same as a
+      not-applicable action. A returned request is shown as before.
+
 ### Wrap-up
 
 - [x] `npx tsc --noEmit` in `packages/cpg-review`

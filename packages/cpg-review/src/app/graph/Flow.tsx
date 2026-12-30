@@ -362,6 +362,43 @@ class Flow implements FlowShape {
             recommended
           )
         }
+      } else if (
+        requestGroupAction != null &&
+        requestGroupAction.resource?.reference == null &&
+        action.definitionCanonical != null
+      ) {
+        /**
+         * Action was returned without a resource (e.g. the definition failed
+         * to apply). Still show what the plan definition expected, as not created.
+         */
+        const definition = this.resolver.resolveCanonical(
+          action.definitionCanonical
+        ) as fhir4.PlanDefinition | fhir4.ActivityDefinition | undefined
+        if (is.PlanDefinition(definition) && definition.action != null) {
+          this.processActionNodes(
+            definition,
+            definition.action,
+            node,
+            requestGroup,
+            selectionBehavior,
+            requestBundle,
+            new Map(),
+            currentPath
+          )
+        } else if (
+          is.ActivityDefinition(definition) ||
+          is.Questionnaire(definition)
+        ) {
+          const endNodeId = getNodeIdFromResource(definition)
+          let endNode = this.nodes?.find((n) => n.id === endNodeId)
+          if (endNode == null) {
+            endNode = this.createEndNode(definition, true)
+            this.addNewNode(endNode)
+          }
+          this.connectNodes(node.id, endNode.id, parentSelection, true, false)
+        } else {
+          node.data.handle = ['target']
+        }
       } else if (childActions != null) {
         this.processActionNodes(
           planDefinition,
