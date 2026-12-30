@@ -12,7 +12,7 @@ import { Alert } from 'antd'
 import LoadIndicator from '../LoadIndicator'
 import ApplyButton from './ApplyButton'
 import ResourceIssuesAlert from '../ResourceIssuesAlert'
-import { collectOperationOutcomes } from 'utils/operationOutcome'
+import { collectOperationOutcomes, getIssues } from 'utils/operationOutcome'
 
 interface QuestionnaireRendererProps {
   questionnaireResponseServer: fhir4.QuestionnaireResponse | undefined
@@ -128,7 +128,7 @@ const QuestionnaireRenderer = ({
 
   const prefillIssues = collectOperationOutcomes(
     questionnaireResponseServer
-  ).flatMap(({ outcome }) => outcome.issue)
+  ).flatMap(({ outcome }) => getIssues(outcome))
 
   return (
     // The RendererThemeProvider provides the default renderer theme based on Material UI

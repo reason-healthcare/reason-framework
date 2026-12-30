@@ -1,6 +1,13 @@
 import { is } from 'helpers'
 
-export { formatOperationOutcomeMessage } from './operationOutcomeMessage'
+import { getIssues } from './operationOutcomeMessage'
+
+export {
+  formatOperationOutcomeMessage,
+  getErrorBodyMessage,
+  getIssues,
+  issueCountText,
+} from './operationOutcomeMessage'
 
 export const CQF_MESSAGES_URL =
   'http://hl7.org/fhir/StructureDefinition/cqf-messages'
@@ -126,7 +133,7 @@ export const collectOperationOutcomes = (
 export const summarizeOperationOutcomes = (
   collected: CollectedOperationOutcome[]
 ) => {
-  const issues = collected.flatMap(({ outcome }) => outcome.issue)
+  const issues = collected.flatMap(({ outcome }) => getIssues(outcome))
   return { issueCount: issues.length, severity: highestSeverity(issues) }
 }
 
@@ -166,6 +173,6 @@ export const getIssuesInResource = (
 ): fhir4.OperationOutcomeIssue[] =>
   'resourceType' in resource
     ? collectOperationOutcomes(resource as fhir4.FhirResource).flatMap(
-        ({ outcome }) => outcome.issue
+        ({ outcome }) => getIssues(outcome)
       )
     : []

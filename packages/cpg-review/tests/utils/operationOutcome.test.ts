@@ -3,8 +3,11 @@ import {
   collectOperationOutcomes,
   describeOutcomeOwner,
   formatOperationOutcomeMessage,
+  getErrorBodyMessage,
+  getIssues,
   getIssuesInResource,
   highestSeverity,
+  issueCountText,
   summarizeOperationOutcomes,
 } from 'utils/operationOutcome'
 import {
@@ -255,5 +258,63 @@ describe('getIssuesInResource', () => {
         )
       )
     ).toEqual([])
+  })
+})
+
+describe('OperationOutcomes without issues', () => {
+  // Invalid FHIR (issue is 1..*), but an engine could still send it
+  const noIssues = {
+    resourceType: 'OperationOutcome',
+    id: 'oo-empty',
+  } as fhir4.OperationOutcome
+  const requestWithEmptyOutcome: fhir4.ServiceRequest = {
+    resourceType: 'ServiceRequest',
+    id: 'sr-empty',
+    status: 'draft',
+    intent: 'proposal',
+    subject: { reference: 'Patient/example' },
+    contained: [noIssues],
+    extension: [
+      { url: CQF_MESSAGES, valueReference: { reference: '#oo-empty' } },
+    ],
+  }
+
+  it('getIssues returns an empty list', () => {
+    expect(getIssues(noIssues)).toEqual([])
+  })
+
+  it('counts and reads no issues instead of throwing', () => {
+    expect(
+      summarizeOperationOutcomes(
+        collectOperationOutcomes(requestWithEmptyOutcome)
+      )
+    ).toEqual({ issueCount: 0, severity: undefined })
+    expect(getIssuesInResource(requestWithEmptyOutcome)).toEqual([])
+  })
+
+  it('formats a placeholder message', () => {
+    expect(formatOperationOutcomeMessage(noIssues)).toBe('no issue details')
+  })
+})
+
+describe('issueCountText', () => {
+  it('pluralizes the issue count', () => {
+    expect(issueCountText(1)).toBe('1 issue')
+    expect(issueCountText(3)).toBe('3 issues')
+  })
+})
+
+describe('getErrorBodyMessage', () => {
+  it('returns a non-empty string message', () => {
+    expect(
+      getErrorBodyMessage({ statusCode: 500, error: 'x', message: 'Boom' })
+    ).toBe('Boom')
+  })
+
+  it('returns undefined when there is no usable message', () => {
+    expect(getErrorBodyMessage({ message: '' })).toBeUndefined()
+    expect(getErrorBodyMessage({ message: 42 })).toBeUndefined()
+    expect(getErrorBodyMessage('Boom')).toBeUndefined()
+    expect(getErrorBodyMessage(null)).toBeUndefined()
   })
 })

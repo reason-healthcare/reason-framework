@@ -7,17 +7,9 @@ import {
 } from './endpointUrls'
 import {
   formatOperationOutcomeMessage,
+  getErrorBodyMessage,
   isOperationOutcome,
 } from 'utils/operationOutcomeMessage'
-
-const getErrorBodyMessage = (json: unknown) =>
-  json != null &&
-  typeof json === 'object' &&
-  'message' in json &&
-  typeof json.message === 'string' &&
-  json.message.length > 0
-    ? json.message
-    : undefined
 
 const getQuestionnaireCanonical = (questionnaire: fhir4.Questionnaire) => {
   if (questionnaire.url != null) {

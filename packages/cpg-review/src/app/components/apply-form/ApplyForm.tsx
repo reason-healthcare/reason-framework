@@ -7,6 +7,10 @@ import QuestionnaireRenderer from './QuestionnaireRenderer'
 import IssueList from 'components/IssueList'
 import {
   collectOperationOutcomes,
+  formatOperationOutcomeMessage,
+  getErrorBodyMessage,
+  getIssues,
+  issueCountText,
   summarizeOperationOutcomes,
 } from 'utils/operationOutcome'
 import ApplyButton from './ApplyButton'
@@ -229,20 +233,6 @@ const ApplyForm = ({
     return 'Server error: Unable to run $apply'
   }
 
-  const getResponseMessage = (json: unknown) => {
-    if (
-      json != null &&
-      typeof json === 'object' &&
-      'message' in json &&
-      typeof json.message === 'string' &&
-      json.message.length > 0
-    ) {
-      return json.message
-    }
-
-    return undefined
-  }
-
   const getResponseOutcome = (json: unknown) =>
     json != null &&
     typeof json === 'object' &&
@@ -252,8 +242,11 @@ const ApplyForm = ({
       : undefined
 
   const getOutcomeToastMessage = (outcome: fhir4.OperationOutcome) => {
-    const [first, ...rest] = outcome.issue
-    const firstText = first?.diagnostics ?? first?.details?.text ?? first?.code
+    const [first, ...rest] = getIssues(outcome)
+    if (first == null) {
+      return `$apply failed: ${formatOperationOutcomeMessage(outcome)}`
+    }
+    const firstText = first.diagnostics ?? first.details?.text ?? first.code
     const more = rest.length > 0 ? ` (+${rest.length} more)` : ''
     return `$apply failed: ${firstText}${more}`
   }
@@ -286,7 +279,7 @@ const ApplyForm = ({
             throw new Error(getOutcomeToastMessage(failureOutcome))
           }
           throw new Error(
-            getResponseMessage(json) ??
+            getErrorBodyMessage(json) ??
               `Server error: Unable to run $apply (HTTP ${response.status})`
           )
         }
@@ -307,11 +300,7 @@ const ApplyForm = ({
         )
         setAppliedIssueCount(issueCount)
         if (issueCount > 0) {
-          messageApi.warning(
-            `Applied with ${issueCount} ${
-              issueCount === 1 ? 'issue' : 'issues'
-            }`
-          )
+          messageApi.warning(`Applied with ${issueCountText(issueCount)}`)
         }
         // Find QuestionnaireResponse
         const questionnaireResponseEntry = bundle.entry?.find(
@@ -534,9 +523,7 @@ const ApplyForm = ({
         className={hasIssues ? undefined : 'success-alert'}
         message={
           hasIssues
-            ? `Applied with ${appliedIssueCount} ${
-                appliedIssueCount === 1 ? 'issue' : 'issues'
-              }`
+            ? `Applied with ${issueCountText(appliedIssueCount)}`
             : 'Applied!'
         }
         description={
@@ -624,7 +611,7 @@ const ApplyForm = ({
           showIcon
           closable
           message="$apply failed"
-          description={<IssueList issues={applyErrorOutcome.issue} />}
+          description={<IssueList issues={getIssues(applyErrorOutcome)} />}
           onClose={() => setApplyErrorOutcome(undefined)}
         />
       )}

@@ -2,6 +2,7 @@ import { useId } from 'react'
 import {
   CollectedOperationOutcome,
   describeOutcomeOwner,
+  getIssues,
 } from 'utils/operationOutcome'
 import IssueList from './IssueList'
 import '@/styles/issueList.css'
@@ -14,7 +15,7 @@ interface IssuesPanelProps {
 const groupByOwner = (outcomes: CollectedOperationOutcome[]) => {
   const groups = new Map<fhir4.FhirResource, fhir4.OperationOutcomeIssue[]>()
   outcomes.forEach(({ owner, outcome }) => {
-    groups.set(owner, [...(groups.get(owner) ?? []), ...outcome.issue])
+    groups.set(owner, [...(groups.get(owner) ?? []), ...getIssues(outcome)])
   })
   return Array.from(groups.entries())
 }

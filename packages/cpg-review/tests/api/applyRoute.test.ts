@@ -187,3 +187,27 @@ describe('apply route Reason engine error bodies', () => {
     expect(json).toEqual({ message: `Error running $apply: ${body.message}` })
   })
 })
+
+describe('apply route OperationOutcome without issues', () => {
+  beforeEach(() => {
+    global.fetch = jest.fn()
+  })
+
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
+  it('returns a placeholder message instead of failing', async () => {
+    ;(global.fetch as jest.Mock).mockResolvedValue(
+      new Response(JSON.stringify({ resourceType: 'OperationOutcome' }), {
+        status: 500,
+      })
+    )
+
+    const response = await POST(makeRequest())
+    const json = await response.json()
+
+    expect(response.status).toBe(500)
+    expect(json.message).toBe('Error running $apply: no issue details')
+  })
+})

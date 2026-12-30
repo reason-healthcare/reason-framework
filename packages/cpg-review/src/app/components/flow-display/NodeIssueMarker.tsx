@@ -1,6 +1,6 @@
 import { Tooltip } from 'antd'
 import { SEVERITY_DISPLAY } from 'components/IssueList'
-import { highestSeverity } from 'utils/operationOutcome'
+import { highestSeverity, issueCountText } from 'utils/operationOutcome'
 
 interface NodeIssueMarkerProps {
   issues: fhir4.OperationOutcomeIssue[]
@@ -13,9 +13,7 @@ const NodeIssueMarker = ({ issues }: NodeIssueMarkerProps) => {
     return null
   }
   const { label, icon } = SEVERITY_DISPLAY[severity]
-  const countText = `${issues.length} ${
-    issues.length === 1 ? 'issue' : 'issues'
-  }`
+  const countText = issueCountText(issues.length)
   return (
     <Tooltip title={`${countText}. Select the node to see details.`}>
       <span
