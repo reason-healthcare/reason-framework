@@ -137,7 +137,9 @@ const UploadSection = (uploadSectionProps: UploadSectionProps) => {
   const handleEndpointInput = useRef(
     debounce(async (value) => {
       if (value.startsWith('https://') || value.startsWith('http://')) {
-        const response = await fetch(`/api/fhir-package?url=${value}`)
+        const response = await fetch(
+          `/api/fhir-package?url=${encodeURIComponent(value)}`
+        )
         if (response.status === 200) {
           const blob = await response.blob()
           setUploaded(blob)
@@ -156,9 +158,10 @@ const UploadSection = (uploadSectionProps: UploadSectionProps) => {
   const handleEndpointChange = async (
     e: React.ChangeEvent<HTMLInputElement>
   ) => {
+    const value = e.target.value.trim()
     setLoadingEndpoint(true)
-    setEndpointPayload(e.target.value)
-    handleEndpointInput(e.target.value)
+    setEndpointPayload(value)
+    handleEndpointInput(value)
   }
 
   const resetLocalStorage = () => {

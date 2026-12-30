@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import UploadSection, { UploadSectionProps } from '@/components/UploadSection'
 
@@ -103,5 +103,49 @@ describe('UploadSection local file upload', () => {
     expect(
       screen.getByText('Click or drag files to this area to upload')
     ).toBeInTheDocument()
+  })
+})
+
+describe('UploadSection load content by URL', () => {
+  beforeEach(() => {
+    jest.useFakeTimers()
+    Object.defineProperty(window, 'fetch', {
+      configurable: true,
+      writable: true,
+      value: jest.fn().mockResolvedValue({
+        status: 200,
+        blob: async () => new Blob(['fake package bytes']),
+      }),
+    })
+  })
+
+  afterEach(() => {
+    jest.useRealTimers()
+    jest.restoreAllMocks()
+  })
+
+  it('trims the URL and encodes it before fetching the package', async () => {
+    const setEndpointPayload = jest.fn()
+    render(
+      <UploadSection
+        {...makeProps({ packageTypePayload: 'rest', setEndpointPayload })}
+      />
+    )
+
+    const url = 'http://localhost:9099/pkg.tgz?version=1&format=tgz'
+    fireEvent.change(
+      screen.getByPlaceholderText(
+        'https://packages.simplifier.net/hl7.fhir.uv.cpg/2.0.0'
+      ),
+      { target: { value: `  ${url} ` } }
+    )
+
+    expect(setEndpointPayload).toHaveBeenLastCalledWith(url)
+    await act(async () => {
+      jest.advanceTimersByTime(2000)
+    })
+    expect(window.fetch).toHaveBeenCalledWith(
+      `/api/fhir-package?url=${encodeURIComponent(url)}`
+    )
   })
 })

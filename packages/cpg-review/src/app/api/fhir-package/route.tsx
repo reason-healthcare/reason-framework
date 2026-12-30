@@ -4,7 +4,8 @@ import { NextRequest, NextResponse } from 'next/server'
 
 export async function GET(req: NextRequest) {
   try {
-    const response = await fetch(req.nextUrl.searchParams.get('url') || '')
+    const url = req.nextUrl.searchParams.get('url')?.trim() ?? ''
+    const response = await fetch(url)
     if (!response.ok) {
       throw new Error('Problem fetching resource')
     }

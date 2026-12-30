@@ -1,5 +1,5 @@
 import React from 'react'
-import { render, screen, waitFor, act } from '@testing-library/react'
+import { render, screen, waitFor, act, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import EndpointsConfiguration, {
   EndpointsConfigurationHandle,
@@ -191,5 +191,35 @@ describe('EndpointsConfiguration', () => {
 
     expect(localStorage.getItem('endpointsConfig')).toBeNull()
     expect(onDataEndpointChange).toHaveBeenCalledWith(DEFAULTS.dataEndpoint)
+  })
+
+  it('trims whitespace from endpoint inputs', async () => {
+    const onDataEndpointChange = jest.fn()
+    render(<EndpointsConfiguration {...makeProps({ onDataEndpointChange })} />)
+    await userEvent.click(getConfigHeaderButton())
+
+    const inputs = await screen.findAllByRole('textbox')
+    const padded = [
+      '  http://data/fhir ',
+      ' http://engine/fhir/PlanDefinition/$r5.apply',
+      'http://content/fhir  ',
+      '\thttp://tx/fhir\n',
+    ]
+    inputs.forEach((input, i) =>
+      fireEvent.change(input, { target: { value: padded[i] } })
+    )
+
+    expect(inputs.map((input) => (input as HTMLInputElement).value)).toEqual(
+      padded.map((value) => value.trim())
+    )
+    expect(onDataEndpointChange).toHaveBeenLastCalledWith('http://data/fhir')
+    expect(JSON.parse(localStorage.getItem('endpointsConfig') ?? '{}')).toEqual(
+      {
+        dataEndpoint: 'http://data/fhir',
+        cpgEngineEndpoint: 'http://engine/fhir/PlanDefinition/$r5.apply',
+        contentEndpoint: 'http://content/fhir',
+        txEndpoint: 'http://tx/fhir',
+      }
+    )
   })
 })
