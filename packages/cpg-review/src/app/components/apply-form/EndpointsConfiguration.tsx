@@ -81,7 +81,9 @@ const EndpointsConfiguration = forwardRef<
     },
   }))
 
-  function updateField(field: keyof EndpointsConfig, value: string) {
+  function updateField(field: keyof EndpointsConfig, rawValue: string) {
+    // URLs never contain meaningful surrounding whitespace (e.g. from paste)
+    const value = rawValue.trim()
     const next = { ...config, [field]: value }
     setConfig(next)
     persistConfig(next)
