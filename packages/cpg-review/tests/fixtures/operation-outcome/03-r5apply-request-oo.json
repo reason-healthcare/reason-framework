@@ -1,0 +1,128 @@
+{
+  "resourceType": "Parameters",
+  "parameter": [
+    {
+      "name": "return",
+      "resource": {
+        "resourceType": "Bundle",
+        "id": "IntakePlan",
+        "type": "collection",
+        "entry": [
+          {
+            "resource": {
+              "resourceType": "RequestGroup",
+              "id": "IntakePlan",
+              "instantiatesCanonical": [
+                "http://example.org/fhir/PlanDefinition/IntakePlan"
+              ],
+              "status": "active",
+              "intent": "proposal",
+              "subject": {
+                "reference": "Patient/example"
+              },
+              "action": [
+                {
+                  "title": "Send referral",
+                  "resource": {
+                    "reference": "ServiceRequest/Referral"
+                  }
+                },
+                {
+                  "title": "Collect intake",
+                  "resource": {
+                    "reference": "Questionnaire/IntakeQuestionnaire"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "resource": {
+              "resourceType": "ServiceRequest",
+              "id": "Referral",
+              "contained": [
+                {
+                  "resourceType": "OperationOutcome",
+                  "id": "apply-outcome-Referral",
+                  "issue": [
+                    {
+                      "severity": "error",
+                      "code": "exception",
+                      "diagnostics": "DynamicValue resolution for path reasonCode encountered exception: OO-5: Referral reason could not be determined\n'Needs specialist review'"
+                    }
+                  ]
+                }
+              ],
+              "extension": [
+                {
+                  "url": "http://hl7.org/fhir/StructureDefinition/cqf-messages",
+                  "valueReference": {
+                    "reference": "#apply-outcome-Referral"
+                  }
+                },
+                {
+                  "url": "http://hl7.org/fhir/StructureDefinition/cqf-messages",
+                  "valueReference": {
+                    "reference": "#apply-outcome-Referral"
+                  }
+                }
+              ],
+              "instantiatesCanonical": [
+                "http://example.org/fhir/ActivityDefinition/Referral"
+              ],
+              "status": "active",
+              "intent": "proposal",
+              "code": {
+                "text": "Referral"
+              },
+              "subject": {
+                "reference": "Patient/example"
+              }
+            }
+          },
+          {
+            "resource": {
+              "resourceType": "Questionnaire",
+              "id": "IntakeQuestionnaire",
+              "meta": {
+                "versionId": "1",
+                "lastUpdated": "2026-12-30T15:36:15.256+00:00"
+              },
+              "extension": [
+                {
+                  "url": "http://hl7.org/fhir/StructureDefinition/cqf-library",
+                  "valueCanonical": "http://example.org/fhir/Library/OOLogic"
+                }
+              ],
+              "url": "http://example.org/fhir/Questionnaire/IntakeQuestionnaire",
+              "name": "IntakeQuestionnaire",
+              "title": "Intake",
+              "status": "active",
+              "item": [
+                {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+                      "valueExpression": {
+                        "language": "text/cql-identifier",
+                        "expression": "Most Recent A1c"
+                      }
+                    }
+                  ],
+                  "linkId": "last-a1c",
+                  "text": "Most recent A1c",
+                  "type": "decimal"
+                },
+                {
+                  "linkId": "notes",
+                  "text": "Notes",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

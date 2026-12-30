@@ -7,11 +7,15 @@ import {
   highestSeverity,
   summarizeOperationOutcomes,
 } from 'utils/operationOutcome'
-import planLevel from '../fixtures/operation-outcome/01-r5apply-bundle-plan-level-oo.json'
-import nested from '../fixtures/operation-outcome/02-r5apply-bundle-nested-oo.json'
-import requestAndQr from '../fixtures/operation-outcome/03-r5apply-bundle-request-and-qr-oo.json'
-import carePlan from '../fixtures/operation-outcome/04-r4apply-careplan-flattened-oo.json'
-import severityMix from '../fixtures/operation-outcome/10-spec-allowed-severity-mix-oo.json'
+import {
+  carePlan,
+  findResource,
+  nested,
+  planLevel,
+  questionnaireResponse,
+  request,
+  severityMix,
+} from '../fixtures/operation-outcome'
 
 const CQF_MESSAGES = 'http://hl7.org/fhir/StructureDefinition/cqf-messages'
 
@@ -28,33 +32,38 @@ describe('is.OperationOutcome', () => {
 
 describe('collectOperationOutcomes', () => {
   it('returns the outcome contained in the top-level RequestGroup', () => {
-    const results = collectOperationOutcomes(planLevel as fhir4.Bundle)
+    const results = collectOperationOutcomes(planLevel)
     expect(ownerKeys(results)).toEqual([
-      'RequestGroup/oo-mock-plan-level->apply-outcome-oo-mock-plan-level',
+      'RequestGroup/ExamplePlan->apply-outcome-ExamplePlan',
     ])
     expect(results[0].outcome.issue).toHaveLength(2)
   })
 
   it('returns separate outcomes for parent and nested RequestGroups', () => {
-    const results = collectOperationOutcomes(nested as fhir4.Bundle)
+    const results = collectOperationOutcomes(nested)
     expect(ownerKeys(results)).toEqual([
-      'RequestGroup/oo-mock-parent->apply-outcome-oo-mock-parent',
-      'RequestGroup/oo-mock-child->apply-outcome-oo-mock-child',
+      'RequestGroup/ParentPlan->apply-outcome-ParentPlan',
+      'RequestGroup/ChildPlan->apply-outcome-ChildPlan',
     ])
   })
 
-  it('returns outcomes owned by request resources and QuestionnaireResponses', () => {
-    const results = collectOperationOutcomes(requestAndQr as fhir4.Bundle)
+  it('returns the outcome owned by a request resource once, though it is referenced twice', () => {
+    const results = collectOperationOutcomes(request)
     expect(ownerKeys(results)).toEqual([
-      'ServiceRequest/oo-mock-referral->apply-outcome-oo-mock-referral',
-      'QuestionnaireResponse/oo-mock-intake-response->populate-outcome-oo-mock-intake-response',
+      'ServiceRequest/Referral->apply-outcome-Referral',
+    ])
+  })
+
+  it('returns the outcome owned by a $populate QuestionnaireResponse', () => {
+    expect(ownerKeys(collectOperationOutcomes(questionnaireResponse))).toEqual([
+      'QuestionnaireResponse/IntakeQuestionnaire-example->populate-outcome-IntakeQuestionnaire-example',
     ])
   })
 
   it('resolves references against the enclosing container and de-duplicates (R4 CarePlan)', () => {
-    const results = collectOperationOutcomes(carePlan as fhir4.CarePlan)
+    const results = collectOperationOutcomes(carePlan)
     expect(ownerKeys(results)).toEqual([
-      'RequestGroup/oo-mock-careplan->apply-outcome-oo-mock-careplan',
+      'RequestGroup/ExamplePlan->apply-outcome-ExamplePlan',
     ])
   })
 
@@ -153,7 +162,7 @@ describe('formatOperationOutcomeMessage', () => {
 
 describe('summarizeOperationOutcomes', () => {
   it('counts issues across outcomes and reports the worst severity', () => {
-    const collected = collectOperationOutcomes(nested as fhir4.Bundle)
+    const collected = collectOperationOutcomes(nested)
     expect(summarizeOperationOutcomes(collected)).toEqual({
       issueCount: 3,
       severity: 'error',
@@ -170,7 +179,7 @@ describe('summarizeOperationOutcomes', () => {
 
 describe('describeOutcomeOwner', () => {
   it('labels RequestGroups by the PlanDefinition they instantiate', () => {
-    const [parent, child] = collectOperationOutcomes(nested as fhir4.Bundle)
+    const [parent, child] = collectOperationOutcomes(nested)
     expect(describeOutcomeOwner(parent.owner)).toEqual({
       kind: 'plan',
       label: 'Plan: ParentPlan',
@@ -182,12 +191,11 @@ describe('describeOutcomeOwner', () => {
   })
 
   it('labels request resources and QuestionnaireResponses', () => {
-    const [request, response] = collectOperationOutcomes(
-      requestAndQr as fhir4.Bundle
-    )
-    expect(describeOutcomeOwner(request.owner)).toEqual({
+    const [requestOutcome] = collectOperationOutcomes(request)
+    const [response] = collectOperationOutcomes(questionnaireResponse)
+    expect(describeOutcomeOwner(requestOutcome.owner)).toEqual({
       kind: 'request',
-      label: 'ServiceRequest/oo-mock-referral',
+      label: 'ServiceRequest/Referral',
     })
     expect(describeOutcomeOwner(response.owner)).toEqual({
       kind: 'questionnaire-response',
@@ -209,19 +217,22 @@ describe('describeOutcomeOwner', () => {
 
 describe('getIssuesForNodeResource', () => {
   it('returns issues owned by a request resource node', () => {
-    const outcomes = collectOperationOutcomes(requestAndQr as fhir4.Bundle)
-    const serviceRequest = requestAndQr.entry[1]
-      .resource as fhir4.ServiceRequest
+    const outcomes = collectOperationOutcomes(request)
+    const serviceRequest = findResource<fhir4.ServiceRequest>(
+      request,
+      'ServiceRequest',
+      'Referral'
+    )
     expect(getIssuesForNodeResource(serviceRequest, outcomes)).toEqual(
       outcomes[0].outcome.issue
     )
   })
 
   it("returns a nested RequestGroup's issues for the action that references it", () => {
-    const outcomes = collectOperationOutcomes(nested as fhir4.Bundle)
+    const outcomes = collectOperationOutcomes(nested)
     const action: fhir4.RequestGroupAction = {
       title: 'Child pathway',
-      resource: { reference: 'RequestGroup/oo-mock-child' },
+      resource: { reference: 'RequestGroup/ChildPlan' },
     }
     expect(getIssuesForNodeResource(action, outcomes)).toEqual(
       outcomes[1].outcome.issue
@@ -229,22 +240,26 @@ describe('getIssuesForNodeResource', () => {
   })
 
   it("does not attribute a request resource's issues to the action that references it", () => {
-    const outcomes = collectOperationOutcomes(requestAndQr as fhir4.Bundle)
+    const outcomes = collectOperationOutcomes(request)
     const action: fhir4.RequestGroupAction = {
       title: 'Send referral',
-      resource: { reference: 'ServiceRequest/oo-mock-referral' },
+      resource: { reference: 'ServiceRequest/Referral' },
     }
     expect(getIssuesForNodeResource(action, outcomes)).toEqual([])
   })
 
   it('returns no issues for definitions or when there are no outcomes', () => {
-    const outcomes = collectOperationOutcomes(nested as fhir4.Bundle)
+    const outcomes = collectOperationOutcomes(nested)
     expect(
       getIssuesForNodeResource({ title: 'Plan action' }, outcomes)
     ).toEqual([])
     expect(
       getIssuesForNodeResource(
-        requestAndQr.entry[1].resource as fhir4.ServiceRequest,
+        findResource<fhir4.ServiceRequest>(
+          request,
+          'ServiceRequest',
+          'Referral'
+        ),
         []
       )
     ).toEqual([])

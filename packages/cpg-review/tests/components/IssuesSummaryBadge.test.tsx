@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import IssuesSummaryBadge from 'components/IssuesSummaryBadge'
 import { collectOperationOutcomes } from 'utils/operationOutcome'
-import nested from '../fixtures/operation-outcome/02-r5apply-bundle-nested-oo.json'
+import { nested } from '../fixtures/operation-outcome'
 
 describe('IssuesSummaryBadge', () => {
   it('renders nothing when there are no outcomes', () => {
@@ -16,7 +16,7 @@ describe('IssuesSummaryBadge', () => {
     const onClick = jest.fn()
     render(
       <IssuesSummaryBadge
-        outcomes={collectOperationOutcomes(nested as fhir4.Bundle)}
+        outcomes={collectOperationOutcomes(nested)}
         onClick={onClick}
       />
     )

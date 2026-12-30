@@ -1,0 +1,109 @@
+{
+  "resourceType": "Parameters",
+  "parameter": [
+    {
+      "name": "return",
+      "resource": {
+        "resourceType": "Bundle",
+        "id": "ParentPlan",
+        "type": "collection",
+        "entry": [
+          {
+            "resource": {
+              "resourceType": "RequestGroup",
+              "id": "ParentPlan",
+              "contained": [
+                {
+                  "resourceType": "OperationOutcome",
+                  "id": "apply-outcome-ParentPlan",
+                  "issue": [
+                    {
+                      "severity": "error",
+                      "code": "exception",
+                      "diagnostics": "ERROR: ActivityDefinition http://localhost:8080/fhir/ActivityDefinition/OrderLab/_history/1 could not be applied and threw exception java.lang.NullPointerException: Cannot invoke \"org.hl7.fhir.r4.model.ActivityDefinition$ActivityDefinitionKind.toCode()\" because the return value of \"org.hl7.fhir.r4.model.ActivityDefinition.getKind()\" is null"
+                    },
+                    {
+                      "severity": "error",
+                      "code": "exception",
+                      "diagnostics": "Unable to find resource for definition: http://example.org/fhir/ActivityDefinition/MissingActivity"
+                    }
+                  ]
+                }
+              ],
+              "extension": [
+                {
+                  "url": "http://hl7.org/fhir/StructureDefinition/cqf-messages",
+                  "valueReference": {
+                    "reference": "#apply-outcome-ParentPlan"
+                  }
+                }
+              ],
+              "instantiatesCanonical": [
+                "http://example.org/fhir/PlanDefinition/ParentPlan"
+              ],
+              "status": "active",
+              "intent": "proposal",
+              "subject": {
+                "reference": "Patient/example"
+              },
+              "action": [
+                {
+                  "title": "Child pathway",
+                  "resource": {
+                    "reference": "RequestGroup/ChildPlan"
+                  }
+                },
+                {
+                  "title": "Order lab"
+                },
+                {
+                  "title": "Missing activity"
+                }
+              ]
+            }
+          },
+          {
+            "resource": {
+              "resourceType": "RequestGroup",
+              "id": "ChildPlan",
+              "contained": [
+                {
+                  "resourceType": "OperationOutcome",
+                  "id": "apply-outcome-ChildPlan",
+                  "issue": [
+                    {
+                      "severity": "error",
+                      "code": "exception",
+                      "diagnostics": "DynamicValue resolution for path priority encountered exception: OO-3: Priority could not be calculated\n'routine'"
+                    }
+                  ]
+                }
+              ],
+              "extension": [
+                {
+                  "url": "http://hl7.org/fhir/StructureDefinition/cqf-messages",
+                  "valueReference": {
+                    "reference": "#apply-outcome-ChildPlan"
+                  }
+                }
+              ],
+              "instantiatesCanonical": [
+                "http://example.org/fhir/PlanDefinition/ChildPlan"
+              ],
+              "status": "active",
+              "intent": "proposal",
+              "subject": {
+                "reference": "Patient/example"
+              },
+              "action": [
+                {
+                  "title": "Child recommendation"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

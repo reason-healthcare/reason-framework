@@ -2,14 +2,17 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import IssuesPanel from 'components/IssuesPanel'
 import { collectOperationOutcomes } from 'utils/operationOutcome'
-import nested from '../fixtures/operation-outcome/02-r5apply-bundle-nested-oo.json'
-import requestAndQr from '../fixtures/operation-outcome/03-r5apply-bundle-request-and-qr-oo.json'
+import {
+  nested,
+  questionnaireResponse,
+  request as requestBundle,
+} from '../fixtures/operation-outcome'
 
 describe('IssuesPanel', () => {
   it('explains that results may be incomplete and groups issues by owner', () => {
     render(
       <IssuesPanel
-        outcomes={collectOperationOutcomes(nested as fhir4.Bundle)}
+        outcomes={collectOperationOutcomes(nested)}
         onShowInGraph={jest.fn()}
       />
     )
@@ -29,11 +32,15 @@ describe('IssuesPanel', () => {
 
   it('offers "Show in graph" only for request resources', async () => {
     const onShowInGraph = jest.fn()
-    const outcomes = collectOperationOutcomes(requestAndQr as fhir4.Bundle)
+    // A ServiceRequest from $apply and a QuestionnaireResponse from $populate
+    const outcomes = [
+      ...collectOperationOutcomes(requestBundle),
+      ...collectOperationOutcomes(questionnaireResponse),
+    ]
     render(<IssuesPanel outcomes={outcomes} onShowInGraph={onShowInGraph} />)
 
     const request = screen.getByRole('region', {
-      name: 'ServiceRequest/oo-mock-referral',
+      name: 'ServiceRequest/Referral',
     })
     await userEvent.click(
       within(request).getByRole('button', { name: /show in graph/i })

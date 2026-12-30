@@ -1,0 +1,103 @@
+{
+  "resourceType": "Parameters",
+  "parameter": [
+    {
+      "name": "return",
+      "resource": {
+        "resourceType": "Bundle",
+        "id": "ExamplePlan",
+        "type": "collection",
+        "entry": [
+          {
+            "resource": {
+              "resourceType": "RequestGroup",
+              "id": "ExamplePlan",
+              "contained": [
+                {
+                  "resourceType": "OperationOutcome",
+                  "id": "apply-outcome-ExamplePlan",
+                  "issue": [
+                    {
+                      "severity": "error",
+                      "code": "exception",
+                      "diagnostics": "DynamicValue resolution for path description encountered exception: OO-2: Recommendation text failed\n'text'"
+                    },
+                    {
+                      "severity": "error",
+                      "code": "exception",
+                      "diagnostics": "Condition expression 'Is Eligible' encountered exception: OO-1: Eligibility check failed\ntrue"
+                    }
+                  ]
+                }
+              ],
+              "extension": [
+                {
+                  "url": "http://hl7.org/fhir/StructureDefinition/cqf-messages",
+                  "valueReference": {
+                    "reference": "#apply-outcome-ExamplePlan"
+                  }
+                }
+              ],
+              "instantiatesCanonical": [
+                "http://example.org/fhir/PlanDefinition/ExamplePlan"
+              ],
+              "status": "active",
+              "intent": "proposal",
+              "subject": {
+                "reference": "Patient/example"
+              },
+              "action": [
+                {
+                  "title": "Order screening",
+                  "resource": {
+                    "reference": "ServiceRequest/OrderScreening"
+                  }
+                },
+                {
+                  "title": "Counsel patient",
+                  "condition": [
+                    {
+                      "extension": [
+                        {
+                          "url": "http://hl7.org/fhir/uv/cpg/StructureDefinition/cpg-action-condition-result",
+                          "extension": [
+                            {
+                              "url": "http://hl7.org/fhir/StructureDefinition/data-absent-reason",
+                              "valueCode": "asked-unknown"
+                            }
+                          ]
+                        }
+                      ],
+                      "kind": "applicability",
+                      "expression": {
+                        "language": "text/cql-identifier",
+                        "expression": "Is Eligible"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "resource": {
+              "resourceType": "ServiceRequest",
+              "id": "OrderScreening",
+              "instantiatesCanonical": [
+                "http://example.org/fhir/ActivityDefinition/OrderScreening"
+              ],
+              "status": "active",
+              "intent": "proposal",
+              "code": {
+                "text": "Screening test"
+              },
+              "subject": {
+                "reference": "Patient/example"
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

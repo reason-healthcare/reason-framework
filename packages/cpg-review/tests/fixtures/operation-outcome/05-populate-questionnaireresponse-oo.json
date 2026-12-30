@@ -1,0 +1,41 @@
+{
+  "resourceType": "QuestionnaireResponse",
+  "id": "IntakeQuestionnaire-example",
+  "contained": [
+    {
+      "resourceType": "OperationOutcome",
+      "id": "populate-outcome-IntakeQuestionnaire-example",
+      "issue": [
+        {
+          "severity": "error",
+          "code": "exception",
+          "diagnostics": "Encountered error evaluating initial expression for item last-a1c: Error encountered evaluating expression (Most Recent A1c) for item (last-a1c): OO-4: A1c lookup failed\n1.0"
+        }
+      ]
+    }
+  ],
+  "extension": [
+    {
+      "url": "http://hl7.org/fhir/StructureDefinition/cqf-messages",
+      "valueReference": {
+        "reference": "#populate-outcome-IntakeQuestionnaire-example"
+      }
+    }
+  ],
+  "questionnaire": "http://example.org/fhir/Questionnaire/IntakeQuestionnaire",
+  "status": "in-progress",
+  "subject": {
+    "reference": "Patient/example"
+  },
+  "authored": "2026-12-30T15:36:19+00:00",
+  "item": [
+    {
+      "linkId": "last-a1c",
+      "text": "Most recent A1c"
+    },
+    {
+      "linkId": "notes",
+      "text": "Notes"
+    }
+  ]
+}

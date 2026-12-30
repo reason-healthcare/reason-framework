@@ -4,7 +4,7 @@
     {
       "severity": "error",
       "code": "processing",
-      "diagnostics": "HAPI-0389: Failed to call access method: java.lang.IllegalStateException: Multiple resources found matching canonical http://example.org/fhir/ActivityDefinition/OrderLab"
+      "diagnostics": "HAPI-0389: Failed to call access method: java.lang.IllegalStateException: Multiple resources (2) found for canonical 'http://example.org/fhir/ActivityDefinition/DuplicateActivity'. Specify a version to resolve the ambiguity."
     }
   ]
 }
